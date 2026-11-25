@@ -1,0 +1,9 @@
+/* Estilos específicos da seção emprestimos.php */
+
+.emprestimos-section .loans-table tbody tr:hover {
+  background-color: rgba(239, 231, 216, 0.45);
+}
+
+.dark .emprestimos-section .loans-table tbody tr:hover {
+  background-color: rgba(41, 37, 36, 0.5);
+}

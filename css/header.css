@@ -1,0 +1,22 @@
+/* Estilos específicos da seção header.php */
+
+.library-header .notif-dot {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 9999px;
+  background-color: #b21e23;
+}
+
+.library-header .cat-pill.is-active {
+  background-color: #4a3723;
+  color: #ffffff;
+  border-color: transparent;
+  font-weight: 700;
+}
+
+.library-header .header-popover {
+  transform-origin: top right;
+}

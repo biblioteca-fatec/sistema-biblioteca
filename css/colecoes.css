@@ -1,0 +1,10 @@
+/* Estilos específicos da seção colecoes.php */
+
+.colecoes-section .collection-card {
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.colecoes-section .collection-card:hover {
+  border-color: #c4a67d;
+  box-shadow: 0 6px 16px rgba(74, 55, 35, 0.08);
+}

@@ -1,0 +1,13 @@
+/* Estilos específicos da seção gestao.php */
+
+.gestao-section .gestao-report-table thead th:hover {
+  text-decoration: underline;
+}
+
+.gestao-section .gestao-report-table tbody tr:hover {
+  background-color: rgba(239, 231, 216, 0.4);
+}
+
+.dark .gestao-section .gestao-report-table tbody tr:hover {
+  background-color: rgba(41, 37, 36, 0.45);
+}

@@ -1,0 +1,9 @@
+/* Estilos específicos da seção suporte.php */
+
+.suporte-section .suporte-card {
+  transition: box-shadow 0.2s ease;
+}
+
+.suporte-section .suporte-card:focus-within {
+  box-shadow: 0 8px 22px rgba(74, 55, 35, 0.08);
+}

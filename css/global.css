@@ -1,0 +1,49 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap');
+
+body {
+  font-family: 'Inter', sans-serif;
+}
+
+.font-serif-book {
+  font-family: 'Merriweather', serif;
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(154, 123, 86, 0.45);
+  border-radius: 9999px;
+}
+
+/* Toast de feedback não bloqueante */
+.app-toast {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 70;
+  max-width: 24rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.875rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #ffffff;
+  background: #4a3723;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.app-toast.is-error {
+  background: #b21e23;
+}
+
+.app-toast.is-success {
+  background: #047857;
+}
