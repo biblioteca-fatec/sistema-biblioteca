@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Biblioteca Digital • Fatec Araraquara</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            fatec: {
+              red: '#b21e23',
+              dark: '#2b241d'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap');
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .font-serif-book {
+      font-family: 'Merriweather', serif;
+    }
+    /* Estante de madeira realista fiel ao protótipo */
+    .shelf-backwall {
+      background: linear-gradient(180deg, #dfd2bc 0%, #ede3d2 50%, #e4d6bf 100%);
+    }
+    .dark .shelf-backwall {
+      background: linear-gradient(180deg, #1b1815 0%, #24201c 50%, #191613 100%);
+    }
+    .shelf-row-cavity {
+      background: linear-gradient(180deg, rgba(82, 58, 34, 0.14) 0%, rgba(82, 58, 34, 0.03) 22%, rgba(82, 58, 34, 0.02) 82%, rgba(82, 58, 34, 0.16) 100%);
+      border-top: 1px solid rgba(139, 102, 66, 0.15);
+    }
+    .dark .shelf-row-cavity {
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.45) 0%, rgba(0, 0, 0, 0.15) 25%, rgba(0, 0, 0, 0.45) 100%);
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .wood-plank {
+      height: 15px;
+      background: linear-gradient(180deg, #e5c69b 0%, #cca470 55%, #a37846 100%);
+      box-shadow: 0 7px 12px -2px rgba(58, 38, 18, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+      border-radius: 2px;
+    }
+    .dark .wood-plank {
+      background: linear-gradient(180deg, #5c4332 0%, #443023 55%, #2b1d14 100%);
+      box-shadow: 0 7px 14px -2px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+    .book-item {
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+      box-shadow: -3px 4px 9px rgba(0, 0, 0, 0.28), inset 3px 0 5px rgba(255, 255, 255, 0.25);
+    }
+    .book-item:hover {
+      transform: translateY(-7px) scale(1.03);
+      box-shadow: -5px 12px 18px rgba(0, 0, 0, 0.38);
+      z-index: 20;
+    }
+    .book-spine-gloss {
+      background: linear-gradient(90deg, rgba(255,255,255,0.32) 0%, rgba(0,0,0,0.12) 5%, rgba(255,255,255,0.08) 10%, transparent 22%);
+    }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(154, 123, 86, 0.45); border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-[#f7f3eb] dark:bg-[#141210] text-[#2c251e] dark:text-stone-100 min-h-screen flex flex-col select-none">
+
+  <!-- LAYOUT PRINCIPAL: BARRA LATERAL ESQUERDA FIXA + ÁREA DA ESTANTE -->
+  <div class="flex flex-1 min-h-screen w-full">
+
+    <!-- SIDEBAR ESQUERDA (Igual ao protótipo com logo FATEC e ícones verticais) -->
+    <aside class="w-[74px] sm:w-[84px] shrink-0 bg-[#fbf8f2] dark:bg-[#1b1815] border-r border-[#e5dccb] dark:border-stone-800 flex flex-col items-center py-3.5 justify-between z-30">
+      <div class="flex flex-col items-center gap-4 w-full">
+        <!-- Logo FATEC ARA -->
+        <button onclick="switchTab('estantes')" class="w-12 h-12 rounded-xl bg-[#b21e23] text-white flex flex-col items-center justify-center shadow-md hover:opacity-95 transition">
+          <span class="font-extrabold text-[11px] tracking-tight leading-none">FATEC</span>
+          <span class="text-[8px] font-semibold tracking-widest opacity-85 mt-0.5">ARA</span>
+        </button>
+
+        <!-- Itens de Navegação -->
+        <nav class="flex flex-col items-center gap-1.5 w-full px-1.5 mt-1">
+          <button onclick="switchTab('estantes')" id="side-estantes" class="side-nav-btn w-full py-2 rounded-xl flex flex-col items-center justify-center gap-1 text-[#2c251e] dark:text-stone-200 bg-[#efe7d8] dark:bg-stone-800 font-bold transition">
+            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path d="M9 4.804A7.968 7.968 0 005.5 4c-1.255 0-2.443.29-3.5.804v10A7.969 7.969 0 015.5 14c1.669 0 3.218.51 4.5 1.385A7.962 7.962 0 0114.5 14c1.255 0 2.443.29 3.5.804v-10A7.968 7.968 0 0014.5 4c-1.255 0-2.443.29-3.5.804V12a1 1 0 11-2 0V4.804z"/></svg>
+            <span class="text-[10px] leading-tight text-center">Estantes</span>
+          </button>
+
+          <button onclick="filterRecommended()" id="side-recomendados" class="side-nav-btn w-full py-2 rounded-xl flex flex-col items-center justify-center gap-1 text-stone-600 dark:text-stone-400 hover:bg-[#efe7d8]/60 dark:hover:bg-stone-800/60 font-medium transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
+            <span class="text-[10px] leading-tight text-center">Para Meu<br>Curso</span>
+          </button>
+
+          <button onclick="filterTopRated()" id="side-avaliados" class="side-nav-btn w-full py-2 rounded-xl flex flex-col items-center justify-center gap-1 text-stone-600 dark:text-stone-400 hover:bg-[#efe7d8]/60 dark:hover:bg-stone-800/60 font-medium transition">
+            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+            <span class="text-[10px] leading-tight text-center">Mais<br>Avaliados</span>
+          </button>
+
+          <button onclick="switchTab('colecoes')" id="side-colecoes" class="side-nav-btn w-full py-2 rounded-xl flex flex-col items-center justify-center gap-1 text-stone-600 dark:text-stone-400 hover:bg-[#efe7d8]/60 dark:hover:bg-stone-800/60 font-medium transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
+            <span class="text-[10px] leading-tight text-center">Coleções</span>
+          </button>
+
+          <button onclick="switchTab('emprestimos')" id="side-emprestimos" class="side-nav-btn relative w-full py-2 rounded-xl flex flex-col items-center justify-center gap-1 text-stone-600 dark:text-stone-400 hover:bg-[#efe7d8]/60 dark:hover:bg-stone-800/60 font-medium transition">
+            <span id="loanBadgeCount" class="absolute top-1.5 right-3 w-4 h-4 rounded-full bg-[#b21e23] text-white text-[9px] font-bold flex items-center justify-center">2</span>
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span class="text-[10px] leading-tight text-center">Empréstimos</span>
+          </button>
+
+          <button onclick="switchTab('suporte')" id="side-suporte" class="side-nav-btn w-full py-2 rounded-xl flex flex-col items-center justify-center gap-1 text-stone-600 dark:text-stone-400 hover:bg-[#efe7d8]/60 dark:hover:bg-stone-800/60 font-medium transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+            <span class="text-[10px] leading-tight text-center">Suporte</span>
+          </button>
+
+          <!-- Botão Gestão (Visível para Nível 2 Bibliotecário e Nível 3 Admin) -->
+          <button onclick="switchTab('gestao')" id="side-gestao" class="hidden side-nav-btn w-full py-2 rounded-xl flex flex-col items-center justify-center gap-1 text-amber-900 dark:text-amber-300 bg-amber-100/80 dark:bg-amber-950/50 border border-amber-700/30 font-bold transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            <span class="text-[10px] leading-tight text-center">Gestão</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Rodapé Sidebar: Acessibilidade VLibras -->
+      <button onclick="toggleLibrasWidget()" title="Acessibilidade em Libras (VLibras)" class="w-11 h-11 rounded-xl bg-blue-600 text-white flex flex-col items-center justify-center shadow hover:bg-blue-700 transition">
+        <span class="text-base leading-none">🤟</span>
+        <span class="text-[8px] font-bold mt-0.5">Libras</span>
+      </button>
+    </aside>
+
+    <!-- COLUNA DIREITA: CABEÇALHO SUPERIOR + ESTANTE AMPLA -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- HEADER SUPERIOR (Alinhado com a estante exatamente como no print) -->
+      <header class="w-full bg-[#fbf8f2] dark:bg-[#1b1815] border-b border-[#e5dccb] dark:border-stone-800 px-4 md:px-6 pt-3.5 pb-3">
+        <!-- Linha 1: Título, Busca, Filtros, Zoom, Ícones e Perfil -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <h1 class="text-xl md:text-2xl font-extrabold tracking-tight text-[#2c251e] dark:text-white">
+                Biblioteca Digital <span class="text-[#9e1b1e]">•</span> Fatec Araraquara
+              </h1>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#efe3ce] text-[#6d4c2f] dark:bg-amber-900/40 dark:text-amber-200">
+                Acervo Físico & E-books 24h
+              </span>
+            </div>
+            <p class="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
+              O encontro com o conhecimento acadêmico — a qualquer hora, em qualquer lugar.
+            </p>
+          </div>
+
+          <!-- Controles à direita -->
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Campo de Busca -->
+            <div class="relative w-56 sm:w-64">
+              <input id="searchInput" type="text" placeholder="Buscar título, autor, RA ou assunto..."
+                class="w-full pl-8 pr-3 py-1.5 text-xs rounded-full bg-white dark:bg-stone-800 border border-[#dfd5c3] dark:border-stone-700 focus:outline-none focus:ring-2 focus:ring-[#6d4c2f]" />
+              <svg class="w-3.5 h-3.5 text-stone-400 absolute left-3 top-2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"/>
+              </svg>
+            </div>
+
+            <!-- Botão Filtros -->
+            <div class="relative">
+              <button id="filterToggleBtn" onclick="document.getElementById('filterPopover').classList.toggle('hidden')"
+                class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white dark:bg-stone-800 border border-[#dfd5c3] dark:border-stone-700 text-xs font-semibold hover:bg-[#f3eadc] transition">
+                <span>▼</span> Filtros
+              </button>
+              <div id="filterPopover" class="hidden absolute right-0 mt-2 w-60 bg-white dark:bg-stone-900 rounded-2xl shadow-xl border border-stone-200 dark:border-stone-700 p-3.5 z-40 text-xs space-y-2.5">
+                <div>
+                  <label class="font-bold block mb-1">Curso Fatec</label>
+                  <select id="courseSelectFilter" onchange="renderShelf()" class="w-full p-1.5 rounded-lg border dark:bg-stone-800 dark:border-stone-700">
+                    <option value="TODOS">Todos os Cursos</option>
+                    <option value="ADS">Análise e Desenv. de Sistemas</option>
+                    <option value="Gestão Comercial">Gestão Comercial</option>
+                    <option value="Gestão Empresarial">Gestão Empresarial</option>
+                    <option value="Segurança da Informação">Segurança da Informação</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="font-bold block mb-1">Disponibilidade</label>
+                  <select id="formatSelectFilter" onchange="renderShelf()" class="w-full p-1.5 rounded-lg border dark:bg-stone-800 dark:border-stone-700">
+                    <option value="TODOS">Todos os Formatos</option>
+                    <option value="PDF">Digital (PDF Online)</option>
+                    <option value="FÍSICO">Exemplar Físico</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- Controle de Zoom -->
+            <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-white dark:bg-stone-800 border border-[#dfd5c3] dark:border-stone-700 text-xs">
+              <span class="font-semibold text-stone-600 dark:text-stone-300">🔍 Zoom</span>
+              <input id="zoomRange" type="range" min="0.85" max="1.35" step="0.05" value="1" class="w-20 accent-[#1b7a78] cursor-pointer" />
+            </div>
+
+            <!-- Botão Tema Claro/Escuro -->
+            <button id="themeToggle" title="Alternar Modo Claro/Escuro"
+              class="w-8 h-8 rounded-full bg-white dark:bg-stone-800 border border-[#dfd5c3] dark:border-stone-700 flex items-center justify-center text-xs hover:bg-[#f3eadc] transition">
+              <span id="themeIcon">🌙</span>
+            </button>
+
+            <!-- Notificações Institucionais -->
+            <button onclick="alert('Notificações Institucionais (@fatec.sp.gov.br):
+• Nenhum livro em atraso.
+• 2 novas obras adicionadas para ADS.')" title="Notificações"
+              class="w-8 h-8 rounded-full bg-white dark:bg-stone-800 border border-[#dfd5c3] dark:border-stone-700 flex items-center justify-center text-xs hover:bg-[#f3eadc] transition">
+              🔔
+            </button>
+
+            <!-- Perfil do Usuário (Troca entre os 3 Níveis de Acesso) -->
+            <div class="relative">
+              <button id="profileMenuBtn"
+                class="flex items-center gap-2 pl-2 pr-3 py-1 rounded-full bg-[#4a3723] text-white text-xs hover:bg-[#5c452d] transition shadow-sm">
+                <span id="userAvatarLetter" class="w-6 h-6 rounded-full bg-[#8c6b48] flex items-center justify-center font-bold text-[11px]">A</span>
+                <div class="text-left leading-tight">
+                  <div id="userDisplayName" class="font-bold text-[11px]">Ana Laura</div>
+                  <div id="userDisplayRole" class="text-[9px] text-amber-200/90">Nível 1 • Aluna</div>
+                </div>
+                <span class="text-[10px] ml-0.5">▾</span>
+              </button>
+
+              <div id="profileDropdown" class="hidden absolute right-0 mt-2 w-72 bg-white dark:bg-stone-900 rounded-2xl shadow-2xl border border-stone-200 dark:border-stone-700 p-2.5 z-50 text-xs">
+                <div class="px-2.5 py-1.5 border-b border-stone-100 dark:border-stone-800">
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-stone-400">Alternar Nível de Acesso (RBAC)</p>
+                  <p id="userDisplayRA" class="text-[11px] text-stone-600 dark:text-stone-300 mt-0.5">RA: 0040482511001 • Curso: ADS</p>
+                </div>
+                <button onclick="switchRole(1)" class="w-full text-left px-2.5 py-2 rounded-xl hover:bg-amber-50 dark:hover:bg-stone-800 flex items-center justify-between mt-1">
+                  <span><strong>Nível 1:</strong> Ana Laura (Aluna/Prof.)</span>
+                  <span class="text-emerald-700 font-bold">Leitor</span>
+                </button>
+                <button onclick="switchRole(2)" class="w-full text-left px-2.5 py-2 rounded-xl hover:bg-amber-50 dark:hover:bg-stone-800 flex items-center justify-between">
+                  <span><strong>Nível 2:</strong> Carlos (Bibliotecário)</span>
+                  <span class="text-amber-700 font-bold">Acervo</span>
+                </button>
+                <button onclick="switchRole(3)" class="w-full text-left px-2.5 py-2 rounded-xl hover:bg-amber-50 dark:hover:bg-stone-800 flex items-center justify-between">
+                  <span><strong>Nível 3:</strong> Prof. Leonardo (Admin)</span>
+                  <span class="text-red-700 font-bold">Total</span>
+                </button>
+                <div class="border-t border-stone-100 dark:border-stone-800 mt-1.5 pt-1.5">
+                  <button onclick="openAuthModal()" class="w-full text-left px-2.5 py-1.5 text-amber-900 dark:text-amber-400 font-semibold hover:underline">
+                    🔐 Login Institucional (RA / Recuperar Senha)
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Linha 2: Pílulas de Categorias (Idênticas ao protótipo) -->
+        <div class="flex items-center gap-2 overflow-x-auto pt-3 mt-3 border-t border-[#ece3d3] dark:border-stone-800">
+          <button onclick="setShelfCategory('TODOS')" data-cat="TODOS" class="cat-pill px-4 py-1.5 rounded-full text-xs font-bold bg-[#4a3723] text-white whitespace-nowrap shadow-sm transition">
+            Todos
+          </button>
+          <button onclick="setShelfCategory('Programação & Web')" data-cat="Programação & Web" class="cat-pill px-4 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 border border-[#e3d9c6] dark:border-stone-700 hover:bg-[#f2e9d8] whitespace-nowrap transition">
+            Programação & Web
+          </button>
+          <button onclick="setShelfCategory('Banco de Dados & SQL')" data-cat="Banco de Dados & SQL" class="cat-pill px-4 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 border border-[#e3d9c6] dark:border-stone-700 hover:bg-[#f2e9d8] whitespace-nowrap transition">
+            Banco de Dados & SQL
+          </button>
+          <button onclick="setShelfCategory('Engenharia de Software')" data-cat="Engenharia de Software" class="cat-pill px-4 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 border border-[#e3d9c6] dark:border-stone-700 hover:bg-[#f2e9d8] whitespace-nowrap transition">
+            Engenharia de Software
+          </button>
+          <button onclick="setShelfCategory('Gestão & Negócios')" data-cat="Gestão & Negócios" class="cat-pill px-4 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 border border-[#e3d9c6] dark:border-stone-700 hover:bg-[#f2e9d8] whitespace-nowrap transition">
+            Gestão & Negócios
+          </button>
+          <button onclick="setShelfCategory('TCCs & Artigos Fatec')" data-cat="TCCs & Artigos Fatec" class="cat-pill px-4 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 border border-[#e3d9c6] dark:border-stone-700 hover:bg-[#f2e9d8] whitespace-nowrap transition">
+            TCCs & Artigos Fatec
+          </button>
+        </div>
+      </header>
+
+      <!-- CONTEÚDO PRINCIPAL -->
+      <main class="flex-1 p-3 md:p-5">
+
+        <!-- ABA 1: ESTANTE DE MADEIRA COM PLAQUINHAS POR PRATELEIRA (Igual ao print) -->
+        <section id="tab-estantes">
+          <div id="shelfWrapper" class="shelf-backwall rounded-2xl border-[6px] border-[#c4a67d] dark:border-[#3c2d22] shadow-xl overflow-hidden">
+            <!-- Prateleiras renderizadas via JS -->
+          </div>
+        </section>
+
+        <!-- ABA 2: MINHAS COLEÇÕES -->
+        <section id="tab-colecoes" class="hidden bg-[#fbf8f2] dark:bg-[#1b1815] p-5 rounded-2xl border border-[#e5dccb] dark:border-stone-800 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-bold">⭐ Minhas Coleções Pessoais</h2>
+              <p class="text-xs text-stone-500">Organize obras salvas para TCC, disciplinas e leitura futura.</p>
+            </div>
+            <div class="flex gap-2">
+              <input id="newCollectionInput" type="text" placeholder="Nome da nova coleção..." class="text-xs px-3 py-1.5 rounded-lg border dark:bg-stone-800 dark:border-stone-700" />
+              <button onclick="createCollection()" class="px-3.5 py-1.5 rounded-lg bg-[#4a3723] text-white text-xs font-bold">+ Criar Coleção</button>
+            </div>
+          </div>
+          <div id="collectionsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </section>
+
+        <!-- ABA 3: EMPRÉSTIMOS E RESERVAS -->
+        <section id="tab-emprestimos" class="hidden bg-[#fbf8f2] dark:bg-[#1b1815] p-5 rounded-2xl border border-[#e5dccb] dark:border-stone-800 space-y-4">
+          <div>
+            <h2 class="text-lg font-bold">🕒 Meus Empréstimos & Reservas Online</h2>
+            <p class="text-xs text-stone-500">Acompanhe prazos de devolução e notificações enviadas via e-mail institucional.</p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-[#efe7d8] dark:bg-stone-800 font-bold uppercase">
+                <tr>
+                  <th class="p-3 rounded-l-lg">Obra</th>
+                  <th class="p-3">RA Solicitante</th>
+                  <th class="p-3">Data</th>
+                  <th class="p-3">Devolução</th>
+                  <th class="p-3">Status</th>
+                  <th class="p-3 rounded-r-lg">Ação</th>
+                </tr>
+              </thead>
+              <tbody id="loansTableBody" class="divide-y divide-stone-200 dark:divide-stone-800"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ABA 4: SUPORTE INSTITUCIONAL & RECOMENDAÇÃO -->
+        <section id="tab-suporte" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-[#fbf8f2] dark:bg-[#1b1815] p-5 rounded-2xl border border-[#e5dccb] dark:border-stone-800">
+            <h2 class="text-lg font-bold mb-1">✉️ Suporte Técnico via E-mail Institucional</h2>
+            <p class="text-xs text-stone-500 mb-4">Canal direto com a Biblioteca da Fatec Araraquara.</p>
+            <form onsubmit="submitSupport(event)" class="space-y-3 text-xs">
+              <div>
+                <label class="font-bold block mb-1">E-mail Institucional</label>
+                <input type="email" required value="ana.laura@fatec.sp.gov.br" class="w-full p-2.5 rounded-lg border dark:bg-stone-800 dark:border-stone-700" />
+              </div>
+              <div>
+                <label class="font-bold block mb-1">Mensagem</label>
+                <textarea required rows="3" placeholder="Descreva sua dúvida, reserva ou sugestão de livro..." class="w-full p-2.5 rounded-lg border dark:bg-stone-800 dark:border-stone-700"></textarea>
+              </div>
+              <button type="submit" class="px-4 py-2 rounded-lg bg-[#4a3723] text-white font-bold">Enviar Solicitação</button>
+            </form>
+          </div>
+
+          <div class="bg-[#fbf8f2] dark:bg-[#1b1815] p-5 rounded-2xl border border-[#e5dccb] dark:border-stone-800">
+            <h2 class="text-lg font-bold mb-1">✨ Recomendação Inteligente por Tema / Curso</h2>
+            <p class="text-xs text-stone-500 mb-3">Digite o tema do seu trabalho ou disciplina para encontrar obras no acervo.</p>
+            <div class="flex gap-2 mb-3">
+              <input id="topicSearchInput" type="text" placeholder="Ex: PHP procedural, SQL, UML, Gestão..." class="flex-1 text-xs p-2.5 rounded-lg border dark:bg-stone-800 dark:border-stone-700" />
+              <button onclick="recommendByTopic()" class="px-4 py-2 rounded-lg bg-[#b21e23] text-white text-xs font-bold">Buscar</button>
+            </div>
+            <div id="topicRecommendOutput" class="p-3.5 rounded-xl bg-[#f3eadc] dark:bg-stone-800 text-xs space-y-1.5">
+              <p class="font-semibold">Sugestões prontas para o seu curso (ADS):</p>
+              <p>• PHP & MySQL: Desenvolvimento Web Procedural (★ 4.8)</p>
+              <p>• Sistemas de Banco de Dados Relacionais (★ 4.9)</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ABA 5: GESTÃO (NÍVEL 2 BIBLIOTECÁRIO E NÍVEL 3 ADMIN) -->
+        <section id="tab-gestao" class="hidden space-y-4">
+          <div class="bg-[#fbf8f2] dark:bg-[#1b1815] p-5 rounded-2xl border border-[#e5dccb] dark:border-stone-800">
+            <h2 class="text-lg font-bold mb-1">📚 Cadastro & Edição de Obras (CRUD + Upload/Remoção de Capa)</h2>
+            <p class="text-xs text-stone-500 mb-4">Requisito técnico: entrada via interface de cadastro com gerenciamento de imagens.</p>
+            <form onsubmit="saveBookForm(event)" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+              <input type="hidden" id="formBookId" />
+              <div>
+                <label class="font-bold block mb-1">Título *</label>
+                <input id="formBookTitle" required type="text" class="w-full p-2 rounded-lg border dark:bg-stone-800 dark:border-stone-700" />
+              </div>
+              <div>
+                <label class="font-bold block mb-1">Autor *</label>
+                <input id="formBookAuthor" required type="text" class="w-full p-2 rounded-lg border dark:bg-stone-800 dark:border-stone-700" />
+              </div>
+              <div>
+                <label class="font-bold block mb-1">Prateleira / Categoria *</label>
+                <select id="formBookCategory" class="w-full p-2 rounded-lg border dark:bg-stone-800 dark:border-stone-700">
+                  <option value="Programação & Web">Programação & Web</option>
+                  <option value="Banco de Dados & SQL">Banco de Dados & SQL</option>
+                  <option value="Engenharia de Software">Engenharia de Software</option>
+                  <option value="Gestão & Negócios">Gestão & Negócios</option>
+                  <option value="TCCs & Artigos Fatec">TCCs & Artigos Fatec</option>
+                </select>
+              </div>
+              <div>
+                <label class="font-bold block mb-1">Curso Fatec *</label>
+                <select id="formBookCourse" class="w-full p-2 rounded-lg border dark:bg-stone-800 dark:border-stone-700">
+                  <option value="ADS">ADS</option>
+                  <option value="Gestão Comercial">Gestão Comercial</option>
+                  <option value="Gestão Empresarial">Gestão Empresarial</option>
+                  <option value="Segurança da Informação">Segurança da Informação</option>
+                </select>
+              </div>
+              <div>
+                <label class="font-bold block mb-1">Qtd. Exemplares Físicos</label>
+                <input id="formBookStock" type="number" min="0" value="3" class="w-full p-2 rounded-lg border dark:bg-stone-800 dark:border-stone-700" />
+              </div>
+              <div>
+                <label class="font-bold block mb-1">Upload de Capa (Imagem)</label>
+                <input id="formBookCover" type="file" accept="image/*" class="w-full p-1.5 rounded-lg border bg-white dark:bg-stone-800 dark:border-stone-700" />
+              </div>
+              <div class="md:col-span-3 flex gap-2">
+                <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-700 text-white font-bold">Salvar Obra</button>
+                <button type="button" onclick="clearBookForm()" class="px-3 py-2 rounded-lg bg-stone-200 dark:bg-stone-800 font-semibold">Limpar</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Relatório Ordenável -->
+          <div class="bg-[#fbf8f2] dark:bg-[#1b1815] p-5 rounded-2xl border border-[#e5dccb] dark:border-stone-800">
+            <h2 class="text-lg font-bold mb-1">📊 Relatório Gerencial Ordenável</h2>
+            <p class="text-xs text-stone-500 mb-3">Clique nas colunas para ordenar os registros.</p>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-[#efe7d8] dark:bg-stone-800 font-bold uppercase cursor-pointer">
+                  <tr>
+                    <th class="p-2.5" onclick="sortReport('title')">Título ⇅</th>
+                    <th class="p-2.5" onclick="sortReport('category')">Prateleira ⇅</th>
+                    <th class="p-2.5" onclick="sortReport('loans')">Empréstimos ⇅</th>
+                    <th class="p-2.5" onclick="sortReport('rating')">Nota ⇅</th>
+                    <th class="p-2.5" onclick="sortReport('stock')">Estoque ⇅</th>
+                    <th class="p-2.5">Ações CRUD</th>
+                  </tr>
+                </thead>
+                <tbody id="reportTableBody" class="divide-y divide-stone-200 dark:divide-stone-800"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Painel Exclusivo Nível 3 (Admin) -->
+          <div id="adminLevel3Box" class="hidden bg-[#fbf8f2] dark:bg-[#1b1815] p-5 rounded-2xl border-2 border-[#b21e23]/40">
+            <h2 class="text-lg font-bold text-[#b21e23] mb-2">🛡️ Administração de Usuários (Exclusivo Nível 3)</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+              <div class="p-3 rounded-xl bg-white dark:bg-stone-900 border">
+                <p class="font-bold">Ana Laura</p>
+                <p class="text-stone-500">RA: 0040482511001 • Nível 1 (Aluna)</p>
+              </div>
+              <div class="p-3 rounded-xl bg-white dark:bg-stone-900 border">
+                <p class="font-bold">Carlos Mendes</p>
+                <p class="text-stone-500">BIB-204 • Nível 2 (Bibliotecário)</p>
+              </div>
+              <div class="p-3 rounded-xl bg-white dark:bg-stone-900 border">
+                <p class="font-bold">Prof. Me. Leonardo Ferrucci</p>
+                <p class="text-stone-500">ADM-001 • Nível 3 (Administrador)</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- WIDGET FLUTUANTE VLIBRAS -->
+  <div id="vlibrasWidget" class="hidden fixed bottom-4 left-24 w-64 bg-blue-900 text-white rounded-2xl shadow-2xl p-4 z-50 border border-blue-400/40">
+    <div class="flex items-center justify-between mb-2">
+      <span class="font-bold text-xs">🤟 Acessibilidade VLibras</span>
+      <button onclick="toggleLibrasWidget()" class="text-xs bg-blue-800 px-2 py-0.5 rounded">✕</button>
+    </div>
+    <div class="bg-blue-950 rounded-xl p-3 text-center">
+      <div class="text-3xl mb-1">🧑‍🏫👋</div>
+      <p class="text-[11px] text-blue-100">Tradução em Libras ativada para leitura e navegação na Biblioteca Fatec Araraquara.</p>
+    </div>
+  </div>
+
+  <!-- MODAL DE DETALHES DO LIVRO + LEITOR PDF, GRIFO, DICIONÁRIO E AUDIOBOOK -->
+  <div id="bookModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-3 md:p-5">
+    <div class="bg-[#fbf8f2] dark:bg-[#1b1815] w-full max-w-5xl max-h-[92vh] rounded-3xl shadow-2xl border border-[#d6c7ae] dark:border-stone-700 flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-[#e5dccb] dark:border-stone-800 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span id="modalCourseTag" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#4a3723] text-white">ADS</span>
+          <h3 id="modalTitle" class="font-bold text-base md:text-lg">Título</h3>
+        </div>
+        <button onclick="closeBookModal()" class="w-8 h-8 rounded-full bg-stone-200 dark:bg-stone-800 font-bold hover:bg-[#b21e23] hover:text-white transition">✕</button>
+      </div>
+
+      <div class="px-5 py-2 bg-[#f2eadc] dark:bg-stone-900 border-b border-[#e5dccb] dark:border-stone-800 flex gap-2 text-xs font-bold">
+        <button onclick="setModalTab('info')" id="mtab-info" class="px-3.5 py-1.5 rounded-lg bg-[#4a3723] text-white">📖 Ficha, Reserva & Avaliações</button>
+        <button onclick="setModalTab('reader')" id="mtab-reader" class="px-3.5 py-1.5 rounded-lg bg-white dark:bg-stone-800">📄 Leitor PDF, Grifo, Dicionário & Audiobook</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto flex-1">
+        <!-- TAB INFO -->
+        <div id="modalTabInfo" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="flex flex-col items-center">
+            <div id="modalCoverBox" class="w-44 h-60 rounded-xl shadow-lg overflow-hidden flex flex-col justify-between p-4 text-white"></div>
+            <div class="mt-4 w-full space-y-2 text-xs">
+              <button onclick="reserveBook()" class="w-full py-2.5 rounded-xl bg-[#4a3723] text-white font-bold hover:opacity-90">📅 Reservar Exemplar Físico</button>
+              <button onclick="saveToCollection()" class="w-full py-2 rounded-xl bg-[#efe7d8] dark:bg-stone-800 font-semibold">⭐ Salvar nas Coleções</button>
+              <button onclick="shareNoDownload()" class="w-full py-2 rounded-xl border border-[#d6c7ae] dark:border-stone-700 font-semibold">🔗 Compartilhar Leitura (Sem Download)</button>
+            </div>
+          </div>
+
+          <div class="md:col-span-2 space-y-4">
+            <div>
+              <p class="text-xs text-stone-500">Autor(a): <strong id="modalAuthor" class="text-stone-800 dark:text-stone-200"></strong></p>
+              <p class="text-xs text-stone-500 mt-1">Estoque Físico: <strong id="modalStock"></strong> • Formato: <strong id="modalFormat"></strong></p>
+              <p id="modalSynopsis" class="text-sm mt-3 leading-relaxed"></p>
+            </div>
+
+            <div class="border-t border-[#e5dccb] dark:border-stone-800 pt-4">
+              <h4 class="font-bold text-sm mb-2">⭐ Avaliações dos Alunos e Professores</h4>
+              <form onsubmit="addReview(event)" class="flex flex-wrap gap-2 mb-3 text-xs">
+                <select id="revStars" class="p-2 rounded-lg border dark:bg-stone-800 dark:border-stone-700">
+                  <option value="5">★★★★★ (5.0)</option>
+                  <option value="4">★★★★☆ (4.0)</option>
+                  <option value="3">★★★☆☆ (3.0)</option>
+                </select>
+                <input id="revComment" required type="text" placeholder="Escreva sua avaliação..." class="flex-1 min-w-[180px] p-2 rounded-lg border dark:bg-stone-800 dark:border-stone-700" />
+                <button type="submit" class="px-3.5 py-2 rounded-lg bg-emerald-700 text-white font-bold">Avaliar</button>
+              </form>
+              <div id="modalReviewsBox" class="space-y-2 max-h-44 overflow-y-auto"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB LEITOR PDF -->
+        <div id="modalTabReader" class="hidden space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-[#f2eadc] dark:bg-stone-900 p-3 rounded-xl text-xs">
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="highlightText()" class="px-3 py-1.5 rounded-lg bg-yellow-300 text-stone-900 font-bold">🖍️ Grifar Seleção</button>
+              <button onclick="checkDictionary()" class="px-3 py-1.5 rounded-lg bg-sky-700 text-white font-bold">📖 Dicionário</button>
+              <button onclick="toggleLanguage()" id="readerLangBtn" class="px-3 py-1.5 rounded-lg bg-white dark:bg-stone-800 font-semibold">🌐 Idioma: Original (PT)</button>
+            </div>
+            <div class="flex items-center gap-2 bg-[#4a3723] text-white px-3 py-1.5 rounded-lg">
+              <button onclick="toggleAudio()" id="audioBtn" class="font-bold">▶️ Audiobook</button>
+              <span id="audioTime" class="font-mono text-[11px]">Continua de 03:40</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="lg:col-span-2 bg-white dark:bg-stone-950 p-6 rounded-2xl border border-stone-300 dark:border-stone-800 font-serif-book text-sm leading-relaxed select-text">
+              <div class="flex justify-between text-xs font-sans text-stone-400 pb-2 mb-3 border-b">
+                <span>Leitura Digital Direta na Plataforma</span>
+                <span>Pág. 12 / 210</span>
+              </div>
+              <div id="pdfTextArea" class="space-y-3"></div>
+            </div>
+
+            <div class="space-y-3 text-xs">
+              <div class="p-3.5 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800">
+                <p class="font-bold text-sky-900 dark:text-sky-300 mb-1">📖 Dicionário Acadêmico</p>
+                <p id="dictOutput" class="text-stone-600 dark:text-stone-300">Selecione uma palavra no texto e clique em "Dicionário".</p>
+              </div>
+              <div class="p-3.5 rounded-xl bg-amber-50 dark:bg-stone-900 border border-amber-200 dark:border-stone-800">
+                <p class="font-bold text-amber-900 dark:text-amber-300 mb-2">🖍️ Trechos Grifados</p>
+                <div id="highlightsBox" class="space-y-1.5 max-h-48 overflow-y-auto"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL LOGIN / RECUPERAÇÃO -->
+  <div id="authModal" class="hidden fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-stone-900 max-w-md w-full rounded-2xl p-6 shadow-2xl">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="font-bold text-base">🔐 Login Institucional (RA & Senha)</h3>
+        <button onclick="closeAuthModal()" class="font-bold">✕</button>
+      </div>
+      <form onsubmit="event.preventDefault(); closeAuthModal(); alert('Sessão autenticada!');" class="space-y-3 text-xs">
+        <div>
+          <label class="font-bold block mb-1">RA / Matrícula Institucional</label>
+          <input type="text" required value="0040482511001" class="w-full p-2.5 rounded-lg border dark:bg-stone-800 dark:border-stone-700" />
+        </div>
+        <div>
+          <label class="font-bold block mb-1">Senha (SHA-256 + Salt no PHP)</label>
+          <input type="password" required value="12345678" class="w-full p-2.5 rounded-lg border dark:bg-stone-800 dark:border-stone-700" />
+        </div>
+        <div class="flex justify-between items-center pt-1">
+          <button type="button" onclick="alert('E-mail de redefinição enviado para ana.laura@fatec.sp.gov.br')" class="text-[#b21e23] font-semibold hover:underline">Recuperar senha</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-[#4a3723] text-white font-bold">Entrar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // ACERVO ORGANIZADO POR PRATELEIRAS (Exatamente como no protótipo da imagem)
+    let books = [
+      { id: 1, title: "PHP & MySQL: Desenvolvimento Web Procedural", author: "Prof. Me. Leonardo Ferrucci", category: "Programação & Web", course: "ADS", format: "PDF", stock: 4, loans: 54, rating: 4.9, bg: "bg-[#2b579a]", cover: "", synopsis: "Desenvolvimento web seguro utilizando PHP procedural, Prepared Statements, sanitização XSS e hash SHA-256." },
+      { id: 2, title: "Código Limpo (Clean Code)", author: "Robert C. Martin", category: "Programação & Web", course: "ADS", format: "PDF", stock: 3, loans: 48, rating: 5.0, bg: "bg-[#2f353b]", cover: "", synopsis: "Boas práticas de legibilidade, organização de funções e manutenção de código." },
+      { id: 3, title: "Arquitetura de Redes e Segurança Web", author: "Andrew S. Tanenbaum", category: "Programação & Web", course: "SEG", format: "PDF", stock: 2, loans: 36, rating: 4.8, bg: "bg-[#0d7a6f]", cover: "", synopsis: "Protocolos HTTP/HTTPS, criptografia, proteção contra ataques e infraestrutura." },
+      { id: 4, title: "Algoritmos e Estruturas de Dados em C e PHP", author: "Thomas H. Cormen", category: "Programação & Web", course: "ADS", format: "PDF", stock: 5, loans: 41, rating: 4.7, bg: "bg-[#4346b5]", cover: "", synopsis: "Estruturas lineares, ordenação, busca eficiente e análise de complexidade." },
+
+      { id: 5, title: "Sistemas de Banco de Dados Relacionais", author: "Ramez Elmasri & Shamkant Navathe", category: "Banco de Dados & SQL", course: "ADS", format: "PDF", stock: 4, loans: 62, rating: 4.9, bg: "bg-[#9e2622]", cover: "", synopsis: "Modelagem entidade-relacionamento, álgebra relacional, SQL e normalização." },
+      { id: 6, title: "SQL Prático e Consultas Analíticas", author: "Carlos Alberto Heuser", category: "Banco de Dados & SQL", course: "ADS", format: "PDF", stock: 3, loans: 39, rating: 4.8, bg: "bg-[#c87408]", cover: "", synopsis: "Joins, índices, transações ACID, views e otimização de consultas no MySQL/MariaDB." },
+
+      { id: 7, title: "Engenharia de Software Moderna", author: "Marco Tulio Valente", category: "Engenharia de Software", course: "ADS", format: "PDF", stock: 5, loans: 45, rating: 4.9, bg: "bg-[#0e7c47]", cover: "", synopsis: "Engenharia de requisitos, arquitetura, testes de software e desenvolvimento ágil." },
+      { id: 8, title: "Modelagem Ágil com UML e Histórias de Usuário", author: "Martin Fowler", category: "Engenharia de Software", course: "ADS", format: "PDF", stock: 2, loans: 33, rating: 4.6, bg: "bg-[#1e50a2]", cover: "", synopsis: "Diagramas de casos de uso, classes, sequência e documentação enxuta." },
+
+      { id: 9, title: "Administração de Marketing e Varejo", author: "Philip Kotler", category: "Gestão & Negócios", course: "GCO", format: "FÍSICO", stock: 4, loans: 28, rating: 4.7, bg: "bg-[#7c2d12]", cover: "", synopsis: "Posicionamento estratégico, comportamento do consumidor e gestão comercial." },
+      { id: 10, title: "Business Model Canvas na Prática", author: "Alexander Osterwalder", category: "Gestão & Negócios", course: "GEM", format: "PDF", stock: 3, loans: 31, rating: 4.8, bg: "bg-[#3f3f46]", cover: "", synopsis: "Proposta de valor, segmentos de clientes, canais e estrutura de custos." },
+
+      { id: 11, title: "TCC: Sistema Web para Biblioteca Acadêmica", author: "Ana Laura, Ana Carolina, Larissa & Sylvia", category: "TCCs & Artigos Fatec", course: "ADS", format: "PDF", stock: 1, loans: 25, rating: 5.0, bg: "bg-[#5b21b6]", cover: "", synopsis: "Projeto de Curricularização da Extensão desenvolvido na Fatec Araraquara." }
+    ];
+
+    const shelfOrder = [
+      "Programação & Web",
+      "Banco de Dados & SQL",
+      "Engenharia de Software",
+      "Gestão & Negócios",
+      "TCCs & Artigos Fatec"
+    ];
+
+    let activeCategory = "TODOS";
+    let onlyRecommended = false;
+    let onlyTopRated = false;
+    let currentRole = 1;
+    let selectedBook = null;
+    let isTranslated = false;
+    let isPlayingAudio = false;
+    let sortState = { key: 'loans', asc: false };
+
+    let collections = [
+      { id: 1, name: "Projeto Biblioteca Fatec (4º Sem)", ids: [1, 5, 7, 11] },
+      { id: 2, name: "Leituras para Prova", ids: [2, 6] }
+    ];
+
+    let loans = [
+      { title: "Sistemas de Banco de Dados Relacionais", ra: "0040482511001", date: "21/11/2026", due: "05/12/2026", status: "Em andamento" },
+      { title: "Código Limpo (Clean Code)", ra: "0040482511001", date: "12/11/2026", due: "26/11/2026", status: "Devolvido" }
+    ];
+
+    let reviewsMap = {
+      1: [{ user: "Larissa Rodrigues (ADS)", stars: 5, text: "Direto ao ponto para aplicar no projeto da disciplina!" }],
+      5: [{ user: "Ana Carolina (ADS)", stars: 5, text: "Ótima base para modelar o DER do banco de dados." }]
+    };
+
+    let highlightsMap = {
+      1: ["O uso obrigatório de Prepared Statements separa os comandos SQL dos dados enviados pelo usuário."]
+    };
+
+    const glossary = {
+      "prepared": "Instrução SQL pré-compilada que impede ataques de injeção de SQL.",
+      "normalização": "Organização estrutural das tabelas para eliminar redundância de dados.",
+      "procedural": "Estilo de programação baseado em funções e procedimentos sequenciais.",
+      "integridade": "Garantia de consistência e validade das relações entre chaves primárias e estrangeiras."
+    };
+
+    // RENDERIZAR ESTANTE COM PLAQUINHA À ESQUERDA DE CADA PRATELEIRA
+    function renderShelf() {
+      const wrapper = document.getElementById('shelfWrapper');
+      const query = document.getElementById('searchInput').value.toLowerCase();
+      const courseFilter = document.getElementById('courseSelectFilter').value;
+      const formatFilter = document.getElementById('formatSelectFilter').value;
+      const zoom = parseFloat(document.getElementById('zoomRange').value);
+
+      const filtered = books.filter(b => {
+        const matchQuery = b.title.toLowerCase().includes(query) || b.author.toLowerCase().includes(query) || b.course.toLowerCase().includes(query);
+        const matchCat = activeCategory === "TODOS" ? true : b.category === activeCategory;
+        const matchCourse = courseFilter === "TODOS" ? true : b.course === courseFilter;
+        const matchFormat = formatFilter === "TODOS" ? true : b.format === formatFilter;
+        const matchRec = onlyRecommended ? b.course === "ADS" : true;
+        const matchTop = onlyTopRated ? b.rating >= 4.8 : true;
+        return matchQuery && matchCat && matchCourse && matchFormat && matchRec && matchTop;
+      });
+
+      const categoriesToRender = activeCategory === "TODOS"
+        ? shelfOrder.filter(cat => filtered.some(b => b.category === cat))
+        : [activeCategory];
+
+      if (categoriesToRender.length === 0 || filtered.length === 0) {
+        wrapper.innerHTML = `<div class="p-12 text-center text-sm font-semibold text-stone-600 dark:text-stone-300">Nenhuma obra encontrada para este filtro.</div>`;
+        return;
+      }
+
+      const cardW = Math.round(138 * zoom);
+      const cardH = Math.round(192 * zoom);
+
+      wrapper.innerHTML = categoriesToRender.map(catName => {
+        const shelfBooks = filtered.filter(b => b.category === catName);
+        return `
+          <div class="shelf-row-cavity pt-5 px-4 md:px-6">
+            <div class="flex items-end gap-4 md:gap-5 overflow-x-auto pb-1.5">
+              <!-- Plaquinha Branca da Prateleira (Idêntica à imagem) -->
+              <div class="shrink-0 w-28 sm:w-32 mb-4 bg-white/95 dark:bg-stone-900/95 rounded-2xl p-3 shadow-md border border-[#e3d7c3] dark:border-stone-700 text-center">
+                <p class="text-[11px] font-extrabold text-[#2c251e] dark:text-stone-100 leading-snug">${catName}</p>
+                <span class="inline-block mt-2 px-2.5 py-0.5 rounded-full bg-[#7a5c3c] text-white text-[10px] font-bold">
+                  ${shelfBooks.length} ${shelfBooks.length === 1 ? 'obra' : 'obras'}
+                </span>
+              </div>
+
+              <!-- Livros na Prateleira -->
+              <div class="flex items-end gap-4">
+                ${shelfBooks.map(book => `
+                  <div onclick="openBookModal(${book.id})"
+                    style="width: ${cardW}px; height: ${cardH}px;"
+                    class="book-item shrink-0 cursor-pointer rounded-lg relative overflow-hidden flex flex-col justify-between p-3 text-white ${book.bg}">
+                    ${book.cover ? `<img src="${book.cover}" alt="${book.title}" class="absolute inset-0 w-full h-full object-cover" />` : ''}
+                    <div class="absolute inset-0 book-spine-gloss pointer-events-none"></div>
+
+                    <!-- Topo da capa: Tag curso + bolinha disponibilidade -->
+                    <div class="relative z-10 flex items-center justify-between">
+                      <span class="px-1.5 py-0.5 rounded bg-black/35 text-[9px] font-extrabold uppercase tracking-wider">${book.course}</span>
+                      <span class="w-2 h-2 rounded-full ${book.stock > 0 ? 'bg-emerald-400' : 'bg-amber-300'}" title="${book.stock > 0 ? 'Disponível' : 'Digital'}"></span>
+                    </div>
+
+                    <!-- Título e Autor -->
+                    <div class="relative z-10 my-auto pt-2">
+                      <h3 class="font-bold text-xs leading-snug line-clamp-3 drop-shadow-sm">${book.title}</h3>
+                      <p class="text-[10px] text-white/80 mt-1.5 line-clamp-1">${book.author}</p>
+                    </div>
+
+                    <!-- Rodapé da capa: Nota + Formato -->
+                    <div class="relative z-10 flex items-center justify-between pt-2 border-t border-white/15 text-[10px] font-bold">
+                      <span class="text-amber-300">★ ${book.rating.toFixed(1)}</span>
+                      <span class="opacity-90">${book.format}</span>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+            <!-- Prateleira de Madeira -->
+            <div class="wood-plank w-full mb-3"></div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // EVENTOS DE BUSCA E ZOOM
+    document.getElementById('searchInput').addEventListener('input', renderShelf);
+    document.getElementById('zoomRange').addEventListener('input', renderShelf);
+
+    function setShelfCategory(cat) {
+      activeCategory = cat;
+      onlyRecommended = false;
+      onlyTopRated = false;
+      document.querySelectorAll('.cat-pill').forEach(btn => {
+        if (btn.dataset.cat === cat) {
+          btn.className = "cat-pill px-4 py-1.5 rounded-full text-xs font-bold bg-[#4a3723] text-white whitespace-nowrap shadow-sm transition";
+        } else {
+          btn.className = "cat-pill px-4 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 border border-[#e3d9c6] dark:border-stone-700 hover:bg-[#f2e9d8] whitespace-nowrap transition";
+        }
+      });
+      switchTab('estantes');
+      renderShelf();
+    }
+
+    function filterRecommended() {
+      onlyRecommended = !onlyRecommended;
+      onlyTopRated = false;
+      switchTab('estantes');
+      renderShelf();
+    }
+
+    function filterTopRated() {
+      onlyTopRated = !onlyTopRated;
+      onlyRecommended = false;
+      switchTab('estantes');
+      renderShelf();
+    }
+
+    // TROCA DE PERFIL (3 NÍVEIS DE ACESSO)
+    document.getElementById('profileMenuBtn').addEventListener('click', () => {
+      document.getElementById('profileDropdown').classList.toggle('hidden');
+    });
+
+    function switchRole(role) {
+      currentRole = role;
+      document.getElementById('profileDropdown').classList.add('hidden');
+      const nameEl = document.getElementById('userDisplayName');
+      const roleEl = document.getElementById('userDisplayRole');
+      const raEl = document.getElementById('userDisplayRA');
+      const letterEl = document.getElementById('userAvatarLetter');
+      const gestaoBtn = document.getElementById('side-gestao');
+      const adminBox = document.getElementById('adminLevel3Box');
+
+      if (role === 1) {
+        nameEl.textContent = "Ana Laura";
+        roleEl.textContent = "Nível 1 • Aluna";
+        raEl.textContent = "RA: 0040482511001 • Curso: ADS";
+        letterEl.textContent = "A";
+        gestaoBtn.classList.add('hidden');
+        adminBox.classList.add('hidden');
+        switchTab('estantes');
+      } else if (role === 2) {
+        nameEl.textContent = "Carlos Mendes";
+        roleEl.textContent = "Nível 2 • Bibliotecário";
+        raEl.textContent = "Matrícula: BIB-204 • Gestão Acervo";
+        letterEl.textContent = "C";
+        gestaoBtn.classList.remove('hidden');
+        adminBox.classList.add('hidden');
+        renderReportTable();
+      } else {
+        nameEl.textContent = "Prof. Leonardo";
+        roleEl.textContent = "Nível 3 • Admin";
+        raEl.textContent = "Matrícula: ADM-001 • Acesso Total";
+        letterEl.textContent = "L";
+        gestaoBtn.classList.remove('hidden');
+        adminBox.classList.remove('hidden');
+        renderReportTable();
+      }
+    }
+
+    // NAVEGAÇÃO ENTRE ABAS
+    function switchTab(tab) {
+      ['estantes', 'colecoes', 'emprestimos', 'suporte', 'gestao'].forEach(id => {
+        document.getElementById(`tab-${id}`).classList.add('hidden');
+        const btn = document.getElementById(`side-${id}`);
+        if (btn && id !== 'gestao') {
+          btn.classList.remove('bg-[#efe7d8]', 'dark:bg-stone-800', 'font-bold', 'text-[#2c251e]');
+          btn.classList.add('text-stone-600');
+        }
+      });
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+      const activeBtn = document.getElementById(`side-${tab}`);
+      if (activeBtn && tab !== 'gestao') {
+        activeBtn.classList.add('bg-[#efe7d8]', 'dark:bg-stone-800', 'font-bold', 'text-[#2c251e]');
+        activeBtn.classList.remove('text-stone-600');
+      }
+      if (tab === 'colecoes') renderCollections();
+      if (tab === 'emprestimos') renderLoans();
+      if (tab === 'gestao') renderReportTable();
+    }
+
+    // MODAL DO LIVRO & LEITOR PDF
+    function openBookModal(id) {
+      selectedBook = books.find(b => b.id === id);
+      if (!selectedBook) return;
+
+      document.getElementById('modalCourseTag').textContent = selectedBook.course;
+      document.getElementById('modalTitle').textContent = selectedBook.title;
+      document.getElementById('modalAuthor').textContent = selectedBook.author;
+      document.getElementById('modalStock').textContent = `${selectedBook.stock} unidade(s)`;
+      document.getElementById('modalFormat').textContent = selectedBook.format;
+      document.getElementById('modalSynopsis').textContent = selectedBook.synopsis;
+
+      const coverBox = document.getElementById('modalCoverBox');
+      coverBox.className = `w-44 h-60 rounded-xl shadow-lg overflow-hidden flex flex-col justify-between p-4 text-white ${selectedBook.bg}`;
+      coverBox.innerHTML = selectedBook.cover
+        ? `<img src="${selectedBook.cover}" class="w-full h-full object-cover" />`
+        : `<span class="text-[10px] font-bold uppercase">${selectedBook.course}</span><strong class="text-sm leading-snug">${selectedBook.title}</strong><span class="text-[10px]">★ ${selectedBook.rating}</span>`;
+
+      renderReviews();
+      renderPdfContent();
+      renderHighlights();
+      setModalTab('info');
+      document.getElementById('bookModal').classList.remove('hidden');
+    }
+
+    function closeBookModal() {
+      document.getElementById('bookModal').classList.add('hidden');
+    }
+
+    function setModalTab(tab) {
+      document.getElementById('modalTabInfo').classList.toggle('hidden', tab !== 'info');
+      document.getElementById('modalTabReader').classList.toggle('hidden', tab !== 'reader');
+      document.getElementById('mtab-info').className = tab === 'info' ? 'px-3.5 py-1.5 rounded-lg bg-[#4a3723] text-white' : 'px-3.5 py-1.5 rounded-lg bg-white dark:bg-stone-800';
+      document.getElementById('mtab-reader').className = tab === 'reader' ? 'px-3.5 py-1.5 rounded-lg bg-[#4a3723] text-white' : 'px-3.5 py-1.5 rounded-lg bg-white dark:bg-stone-800';
+    }
+
+    function renderPdfContent() {
+      const el = document.getElementById('pdfTextArea');
+      if (!isTranslated) {
+        el.innerHTML = `
+          <p><strong>1. Segurança e Integridade em Sistemas Web:</strong> O uso obrigatório de Prepared Statements garante que parâmetros enviados pelo usuário sejam tratados exclusivamente como dados, bloqueando tentativas de injeção SQL.</p>
+          <p>Além disso, a normalização relacional e a aplicação de hash SHA-256 com salt baseado no login protegem as credenciais acadêmicas contra acesso não autorizado.</p>
+        `;
+      } else {
+        el.innerHTML = `
+          <p><strong>1. Security and Integrity in Web Systems (Translated):</strong> Mandatory use of Prepared Statements ensures that user-submitted parameters are handled strictly as data, blocking SQL injection attempts.</p>
+          <p>Furthermore, relational normalization and SHA-256 hashing with login-based salt protect academic credentials against unauthorized access.</p>
+        `;
+      }
+    }
+
+    function toggleLanguage() {
+      isTranslated = !isTranslated;
+      document.getElementById('readerLangBtn').textContent = isTranslated ? "🌐 Idioma: Traduzido (EN)" : "🌐 Idioma: Original (PT)";
+      renderPdfContent();
+    }
+
+    function highlightText() {
+      const txt = window.getSelection().toString().trim();
+      if (!txt) { alert("Selecione um trecho do texto primeiro!"); return; }
+      if (!highlightsMap[selectedBook.id]) highlightsMap[selectedBook.id] = [];
+      highlightsMap[selectedBook.id].push(txt);
+      renderHighlights();
+    }
+
+    function renderHighlights() {
+      const list = highlightsMap[selectedBook.id] || [];
+      document.getElementById('highlightsBox').innerHTML = list.length
+        ? list.map(t => `<div class="p-2 rounded bg-yellow-200/80 dark:bg-yellow-900/40 text-stone-900 dark:text-yellow-100">“${t}”</div>`).join('')
+        : `<p class="text-stone-400">Nenhum trecho grifado ainda.</p>`;
+    }
+
+    function checkDictionary() {
+      const sel = window.getSelection().toString().trim().toLowerCase();
+      const out = document.getElementById('dictOutput');
+      if (!sel) { out.textContent = "Selecione uma palavra (ex: prepared, normalização, integridade)."; return; }
+      const key = Object.keys(glossary).find(k => sel.includes(k));
+      out.innerHTML = key ? `<strong>${key.toUpperCase()}:</strong> ${glossary[key]}` : `<strong>${sel}:</strong> Conceito técnico da bibliografia Fatec.`;
+    }
+
+    function toggleAudio() {
+      isPlayingAudio = !isPlayingAudio;
+      document.getElementById('audioBtn').textContent = isPlayingAudio ? "⏸️ Pausar" : "▶️ Audiobook";
+      document.getElementById('audioTime').textContent = isPlayingAudio ? "Ouvindo 03:42..." : "Salvo em 03:42";
+    }
+
+    // RESERVAS, COLEÇÕES E AVALIAÇÕES
+    function reserveBook() {
+      if (selectedBook.stock <= 0) { alert("Sem exemplares físicos disponíveis no momento."); return; }
+      selectedBook.stock -= 1;
+      selectedBook.loans += 1;
+      loans.unshift({ title: selectedBook.title, ra: "0040482511001", date: "25/11/2026", due: "09/12/2026", status: "Reservado" });
+      document.getElementById('loanBadgeCount').textContent = loans.length;
+      alert("Reserva realizada! Notificação enviada para ana.laura@fatec.sp.gov.br.");
+      renderShelf();
+      openBookModal(selectedBook.id);
+    }
+
+    function saveToCollection() {
+      if (!collections[0].ids.includes(selectedBook.id)) collections[0].ids.push(selectedBook.id);
+      alert(`Adicionado à coleção "${collections[0].name}"!`);
+    }
+
+    function shareNoDownload() {
+      alert(`Link de leitura online (sem download):
+https://biblioteca.fatecararaquara.edu.br/leitor.php?obra=${selectedBook.id}`);
+    }
+
+    function addReview(e) {
+      e.preventDefault();
+      const stars = parseInt(document.getElementById('revStars').value);
+      const text = document.getElementById('revComment').value;
+      if (!reviewsMap[selectedBook.id]) reviewsMap[selectedBook.id] = [];
+      reviewsMap[selectedBook.id].unshift({ user: "Ana Laura (ADS)", stars, text });
+      document.getElementById('revComment').value = "";
+      renderReviews();
+    }
+
+    function renderReviews() {
+      const list = reviewsMap[selectedBook.id] || [];
+      document.getElementById('modalReviewsBox').innerHTML = list.map(r => `
+        <div class="p-2.5 rounded-xl bg-white dark:bg-stone-900 border border-[#e5dccb] dark:border-stone-800 text-xs">
+          <div class="flex justify-between font-bold">
+            <span>${r.user}</span>
+            <span class="text-amber-600">${'★'.repeat(r.stars)}</span>
+          </div>
+          <p class="mt-1 text-stone-600 dark:text-stone-300">${r.text}</p>
+        </div>
+      `).join('');
+    }
+
+    function renderCollections() {
+      document.getElementById('collectionsGrid').innerHTML = collections.map(c => {
+        const items = books.filter(b => c.ids.includes(b.id));
+        return `
+          <div class="p-4 rounded-xl bg-white dark:bg-stone-900 border border-[#e5dccb] dark:border-stone-800">
+            <h3 class="font-bold text-sm mb-2">📁 ${c.name}</h3>
+            <ul class="space-y-1 text-xs">
+              ${items.map(b => `<li class="flex justify-between"><span>• ${b.title}</span><button onclick="openBookModal(${b.id})" class="font-bold text-[#4a3723] dark:text-amber-400">Abrir</button></li>`).join('')}
+            </ul>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function createCollection() {
+      const inp = document.getElementById('newCollectionInput');
+      if (!inp.value.trim()) return;
+      collections.push({ id: Date.now(), name: inp.value.trim(), ids: [1] });
+      inp.value = "";
+      renderCollections();
+    }
+
+    function renderLoans() {
+      document.getElementById('loansTableBody').innerHTML = loans.map(l => `
+        <tr>
+          <td class="p-3 font-bold">${l.title}</td>
+          <td class="p-3 font-mono">${l.ra}</td>
+          <td class="p-3">${l.date}</td>
+          <td class="p-3">${l.due}</td>
+          <td class="p-3"><span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold">${l.status}</span></td>
+          <td class="p-3"><button onclick="alert('Renovação solicitada!')" class="font-bold text-[#4a3723] dark:text-amber-400 hover:underline">Renovar</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function submitSupport(e) {
+      e.preventDefault();
+      alert("Chamado enviado para o suporte institucional da Fatec Araraquara!");
+      e.target.reset();
+    }
+
+    function recommendByTopic() {
+      const q = document.getElementById('topicSearchInput').value.toLowerCase();
+      const found = books.filter(b => b.title.toLowerCase().includes(q) || b.synopsis.toLowerCase().includes(q));
+      const box = document.getElementById('topicRecommendOutput');
+      box.innerHTML = found.length
+        ? `<p class="font-bold">Obras recomendadas:</p>` + found.map(f => `<p>• ${f.title} (${f.category})</p>`).join('')
+        : `<p>Nenhuma obra exata encontrada. Sugestão: PHP & MySQL: Desenvolvimento Web Procedural.</p>`;
+    }
+
+    // CRUD + RELATÓRIOS ORDENÁVEIS
+    function saveBookForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('formBookId').value;
+      const title = document.getElementById('formBookTitle').value;
+      const author = document.getElementById('formBookAuthor').value;
+      const category = document.getElementById('formBookCategory').value;
+      const course = document.getElementById('formBookCourse').value;
+      const stock = parseInt(document.getElementById('formBookStock').value) || 0;
+      const fileInput = document.getElementById('formBookCover');
+
+      const finish = (coverUrl) => {
+        if (id) {
+          const i = books.findIndex(b => b.id == id);
+          if (i > -1) books[i] = { ...books[i], title, author, category, course, stock, cover: coverUrl !== null ? coverUrl : books[i].cover };
+        } else {
+          books.unshift({
+            id: Date.now(), title, author, category, course, format: "PDF", stock, loans: 0, rating: 5.0,
+            bg: "bg-[#4a3723]", cover: coverUrl || "", synopsis: "Obra cadastrada no acervo da Fatec Araraquara."
+          });
+        }
+        clearBookForm();
+        renderShelf();
+        renderReportTable();
+        alert("Obra salva com sucesso!");
+      };
+
+      if (fileInput.files && fileInput.files[0]) {
+        const reader = new FileReader();
+        reader.onload = ev => finish(ev.target.result);
+        reader.readAsDataURL(fileInput.files[0]);
+      } else {
+        finish(null);
+      }
+    }
+
+    function editBookItem(id) {
+      const b = books.find(x => x.id === id);
+      if (!b) return;
+      document.getElementById('formBookId').value = b.id;
+      document.getElementById('formBookTitle').value = b.title;
+      document.getElementById('formBookAuthor').value = b.author;
+      document.getElementById('formBookCategory').value = b.category;
+      document.getElementById('formBookCourse').value = b.course;
+      document.getElementById('formBookStock').value = b.stock;
+    }
+
+    function removeCoverItem(id) {
+      const b = books.find(x => x.id === id);
+      if (b) { b.cover = ""; renderShelf(); renderReportTable(); }
+    }
+
+    function deleteBookItem(id) {
+      if (!confirm("Remover obra do acervo?")) return;
+      books = books.filter(b => b.id !== id);
+      renderShelf();
+      renderReportTable();
+    }
+
+    function clearBookForm() {
+      document.getElementById('formBookId').value = "";
+      document.getElementById('formBookTitle').value = "";
+      document.getElementById('formBookAuthor').value = "";
+      document.getElementById('formBookStock').value = 3;
+      document.getElementById('formBookCover').value = "";
+    }
+
+    function sortReport(key) {
+      sortState.asc = sortState.key === key ? !sortState.asc : true;
+      sortState.key = key;
+      renderReportTable();
+    }
+
+    function renderReportTable() {
+      const list = [...books].sort((a, b) => {
+        const vA = a[sortState.key], vB = b[sortState.key];
+        return typeof vA === 'string'
+          ? (sortState.asc ? vA.localeCompare(vB) : vB.localeCompare(vA))
+          : (sortState.asc ? vA - vB : vB - vA);
+      });
+      document.getElementById('reportTableBody').innerHTML = list.map(b => `
+        <tr>
+          <td class="p-2.5 font-bold">${b.title}</td>
+          <td class="p-2.5">${b.category}</td>
+          <td class="p-2.5 font-mono">${b.loans}</td>
+          <td class="p-2.5">★ ${b.rating.toFixed(1)}</td>
+          <td class="p-2.5">${b.stock}</td>
+          <td class="p-2.5 flex gap-1.5">
+            <button onclick="editBookItem(${b.id})" class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold">Editar</button>
+            ${b.cover ? `<button onclick="removeCoverItem(${b.id})" class="px-2 py-0.5 rounded bg-stone-200 text-stone-800">Remover Capa</button>` : ''}
+            <button onclick="deleteBookItem(${b.id})" class="px-2 py-0.5 rounded bg-red-100 text-red-800 font-bold">Excluir</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // TEMA CLARO / ESCURO, VLIBRAS E LOGIN
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+      document.getElementById('themeIcon').textContent = document.documentElement.classList.contains('dark') ? '☀️' : '🌙';
+    });
+
+    function toggleLibrasWidget() {
+      document.getElementById('vlibrasWidget').classList.toggle('hidden');
+    }
+
+    function openAuthModal() {
+      document.getElementById('profileDropdown').classList.add('hidden');
+      document.getElementById('authModal').classList.remove('hidden');
+    }
+    function closeAuthModal() { document.getElementById('authModal').classList.add('hidden'); }
+
+    // INICIALIZAÇÃO
+    renderShelf();
+  </script>
+</body>
+</html>
