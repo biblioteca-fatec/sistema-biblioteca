@@ -19,15 +19,10 @@ $notifications = $state['notifications'] ?? [];
     <div>
       <div class="flex items-center gap-2.5 flex-wrap">
         <h1 class="text-xl md:text-2xl font-extrabold tracking-tight text-[#2c251e] dark:text-white">
-          Biblioteca Digital <span class="text-[#9e1b1e]">•</span> Fatec Araraquara
+          Biblioteca Digital <span class="text-[#9e1b1e]">
         </h1>
-        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#efe3ce] text-[#6d4c2f] dark:bg-amber-900/40 dark:text-amber-200">
-          Acervo Físico &amp; E-books 24h
-        </span>
       </div>
-      <p class="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-        O encontro com o conhecimento acadêmico — a qualquer hora, em qualquer lugar.
-      </p>
+     
     </div>
 
     <!-- Controles à direita -->
