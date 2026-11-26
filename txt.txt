@@ -1,0 +1,101 @@
+
+CREATE TABLE IF NOT EXISTS usuarios (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  nivel ENUM('Aluno', 'Bibliotecario', 'Admin') NOT NULL DEFAULT 'Aluno',
+  ra VARCHAR(30) NOT NULL UNIQUE,
+  nome VARCHAR(120) NOT NULL,
+  curso VARCHAR(10) NOT NULL DEFAULT 'Outros',
+  email VARCHAR(150) NOT NULL UNIQUE,
+  salt VARCHAR(64) NOT NULL,
+  senha_hash VARCHAR(64) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS livros (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  titulo VARCHAR(200) NOT NULL,
+  autor VARCHAR(150) NOT NULL,
+  categoria VARCHAR(80) NOT NULL,
+  curso VARCHAR(10) NOT NULL,
+  formato ENUM('PDF', 'FÍSICO') NOT NULL DEFAULT 'PDF',
+  estoque INT NOT NULL DEFAULT 1,
+  emprestimos INT NOT NULL DEFAULT 0,
+  nota DECIMAL(2,1) NOT NULL DEFAULT 5.0,
+  cor_capa VARCHAR(40) NOT NULL DEFAULT 'bg-[#2b579a]',
+  imagem_capa VARCHAR(255) DEFAULT NULL COMMENT 'Caminho da foto da capa (ex: img/capas/capa_1.jpg)',
+  sinopse TEXT
+);
+
+CREATE TABLE IF NOT EXISTS emprestimos (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  usuario_id INT NOT NULL,
+  livro_id INT NOT NULL,
+  data_emprestimo DATE NOT NULL,
+  data_devolucao DATE NOT NULL,
+  status ENUM('Reservado', 'Em andamento', 'Renovado', 'Devolvido') NOT NULL DEFAULT 'Reservado',
+  FOREIGN KEY (usuario_id) REFERENCES usuarios(id),
+  FOREIGN KEY (livro_id) REFERENCES livros(id) 
+);
+
+CREATE TABLE IF NOT EXISTS colecoes (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  usuario_id INT NOT NULL,
+  livro_id INT NOT NULL,
+  nome VARCHAR(100) NOT NULL,
+  FOREIGN KEY (usuario_id) REFERENCES usuarios(id),
+  FOREIGN KEY (livro_id) REFERENCES livros(id)
+);
+
+CREATE TABLE IF NOT EXISTS avaliacoes (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  livro_id INT NOT NULL,
+  usuario_id INT NOT NULL,
+  estrelas TINYINT NOT NULL DEFAULT 5,
+  comentario TEXT NOT NULL,
+  FOREIGN KEY (livro_id) REFERENCES livros(id),
+  FOREIGN KEY (usuario_id) REFERENCES usuarios(id) 
+);
+
+CREATE TABLE IF NOT EXISTS suporte (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  email VARCHAR(150) NOT NULL,
+  mensagem TEXT NOT NULL,
+  status VARCHAR(30) NOT NULL DEFAULT 'Enviado'
+);
+
+-- =========================================================================
+-- DADOS INICIAIS DE TESTE (Senha padrão: 12345678)
+-- =========================================================================
+
+INSERT INTO usuarios (id, nivel, ra, nome, curso, email, salt, senha_hash) VALUES
+(1, 'Aluno', '0040482511001', 'Ana Laura', 'ADS', 'ana.laura@fatec.sp.gov.br', 'fatec_ara_salt_01', SHA2(CONCAT('fatec_ara_salt_01', '12345678'), 256)),
+(2, 'Bibliotecario', 'BIB-204', 'Carlos Mendes', 'ADS', 'carlos.mendes@fatec.sp.gov.br', 'fatec_ara_salt_02', SHA2(CONCAT('fatec_ara_salt_02', '12345678'), 256)),
+(3, 'Admin', 'ADM-001', 'Prof. Leonardo', 'ADS', 'leonardo.ferrucci@fatec.sp.gov.br', 'fatec_ara_salt_03', SHA2(CONCAT('fatec_ara_salt_03', '12345678'), 256));
+
+INSERT INTO livros (id, titulo, autor, categoria, curso, formato, estoque, emprestimos, nota, cor_capa, imagem_capa, sinopse) VALUES
+(1, 'PHP & MySQL: Desenvolvimento Web Procedural', 'Prof. Me. Leonardo Ferrucci', 'Programação & Web', 'ADS', 'PDF', 4, 54, 4.9, 'bg-[#2b579a]', 'img/capas_livros/php_mysql.jpg', 'Desenvolvimento web seguro utilizando PHP procedural, Prepared Statements, sanitização XSS e hash SHA-256.'),
+(2, 'Código Limpo (Clean Code)', 'Robert C. Martin', 'Programação & Web', 'ADS', 'PDF', 3, 48, 5.0, 'bg-[#2f353b]', 'img/capas_livros/clean_code.jpg', 'Boas práticas de legibilidade, organização de funções e manutenção de código.'),
+(3, 'Arquitetura de Redes e Segurança Web', 'Andrew S. Tanenbaum', 'Programação & Web', 'SEG', 'PDF', 2, 36, 4.8, 'bg-[#0d7a6f]', 'img/capas_livros/redes_seguranca.jpg', 'Protocolos HTTP/HTTPS, criptografia, proteção contra ataques e infraestrutura.'),
+(4, 'Algoritmos e Estruturas de Dados em C e PHP', 'Thomas H. Cormen', 'Programação & Web', 'ADS', 'PDF', 5, 41, 4.7, 'bg-[#4346b5]', 'img/capas_livros/algoritmos.jpg', 'Estruturas lineares, ordenação, busca eficiente e análise de complexidade.'),
+(5, 'Sistemas de Banco de Dados Relacionais', 'Ramez Elmasri & Shamkant Navathe', 'Banco de Dados & SQL', 'ADS', 'PDF', 4, 62, 4.9, 'bg-[#9e2622]', 'img/capas_livros/banco_dados.jpg', 'Modelagem entidade-relacionamento, álgebra relacional, SQL e normalização.'),
+(6, 'SQL Prático e Consultas Analíticas', 'Carlos Alberto Heuser', 'Banco de Dados & SQL', 'ADS', 'PDF', 3, 39, 4.8, 'bg-[#c87408]', 'img/capas_livros/sql_pratico.jpg', 'Joins, índices, transações ACID, views e otimização de consultas no MySQL/MariaDB.'),
+(7, 'Engenharia de Software Moderna', 'Marco Tulio Valente', 'Engenharia de Software', 'ADS', 'PDF', 5, 45, 4.9, 'bg-[#0e7c47]', 'img/capas_livros/engenharia_software.jpg', 'Engenharia de requisitos, arquitetura, testes de software e desenvolvimento ágil.'),
+(8, 'Modelagem Ágil com UML e Histórias de Usuário', 'Martin Fowler', 'Engenharia de Software', 'ADS', 'PDF', 2, 33, 4.6, 'bg-[#1e50a2]', 'img/capas_livros/uml_agil.jpg', 'Diagramas de casos de uso, classes, sequência e documentação enxuta.'),
+(9, 'Administração de Marketing e Varejo', 'Philip Kotler', 'Gestão & Negócios', 'GCO', 'FÍSICO', 4, 28, 4.7, 'bg-[#7c2d12]', 'img/capas_livros/marketing_varejo.jpg', 'Posicionamento estratégico, comportamento do consumidor e gestão comercial.'),
+(10, 'Business Model Canvas na Prática', 'Alexander Osterwalder', 'Gestão & Negócios', 'GEM', 'PDF', 3, 31, 4.8, 'bg-[#3f3f46]', 'img/capas_livros/business_model_canvas.jpg', 'Proposta de valor, segmentos de clientes, canais e estrutura de custos.'),
+(11, 'TCC: Sistema Web para Biblioteca Acadêmica', 'Ana Laura, Ana Carolina, Larissa & Sylvia', 'TCCs & Artigos Fatec', 'ADS', 'PDF', 1, 25, 5.0, 'bg-[#5b21b6]', 'img/capas_livros/tcc_biblioteca_fatec.jpg', 'Projeto de Curricularização da Extensão desenvolvido na Fatec Araraquara.');
+
+INSERT INTO colecoes (usuario_id, livro_id, nome) VALUES
+(1, 1, 'Projeto Biblioteca Fatec (4º Sem)'),
+(1, 5, 'Projeto Biblioteca Fatec (4º Sem)'),
+(1, 7, 'Projeto Biblioteca Fatec (4º Sem)'),
+(1, 11, 'Projeto Biblioteca Fatec (4º Sem)'),
+(1, 2, 'Leituras para Prova'),
+(1, 6, 'Leituras para Prova');
+
+INSERT INTO emprestimos (id, usuario_id, livro_id, data_emprestimo, data_devolucao, status) VALUES
+(101, 1, 5, '2026-11-21', '2026-12-05', 'Em andamento'),
+(102, 1, 2, '2026-11-12', '2026-11-26', 'Devolvido');
+
+INSERT INTO avaliacoes (livro_id, usuario_id, estrelas, comentario) VALUES
+(1, 1, 5, 'Direto ao ponto para aplicar no projeto da disciplina!'),
+(5, 1, 5, 'Ótima base para modelar o DER do banco de dados.');
