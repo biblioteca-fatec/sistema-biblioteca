@@ -1,25 +1,12 @@
 /**
- * Estado global, utilitários, tema, navegação por abas e comunicação com a API PHP.
+ * Controle geral do sistema: estado inicial, comunicação com php/api.php, abas e tema.
  */
 
-const initialStateEl = document.getElementById('initial-state');
-let appState = initialStateEl ? JSON.parse(initialStateEl.textContent) : {
-  currentRole: 1,
-  currentUser: { role: 1, name: 'Ana Laura', roleLabel: 'Nível 1 • Aluna', ra: '0040482511001', raDisplay: 'RA: 0040482511001 • Curso: ADS', course: 'ADS', email: 'ana.laura@fatec.sp.gov.br', avatar: 'A' },
-  categories: [],
-  courses: {},
-  users: {},
-  books: [],
-  collections: [],
-  loans: [],
-  reviews: {},
-  highlights: {},
-  glossary: {},
-  supportTickets: [],
-  notifications: [],
-  activeLoansCount: 0
-};
+// Lê o estado inicial enviado pelo PHP dentro da tag <script id="initial-state">
+const estadoInicialEl = document.getElementById('initial-state');
+let appState = estadoInicialEl ? JSON.parse(estadoInicialEl.textContent) : {};
 
+// Variáveis simples de controle da tela
 let activeCategory = 'TODOS';
 let onlyRecommended = false;
 let onlyTopRated = false;
@@ -30,200 +17,178 @@ let isPlayingAudio = false;
 let audioSeconds = 220; // 03:40
 let audioTimerId = null;
 let sortState = { key: 'loans', asc: false };
-let toastTimerId = null;
 
-function escapeHtml(value) {
-  return String(value ?? '')
+// Evita que textos digitados virem HTML malicioso (proteção XSS)
+function escapeHtml(texto) {
+  return String(texto ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+    .replace(/"/g, '&quot;');
 }
 
+// Retorna o objeto do livro aberto no modal
 function getSelectedBook() {
   if (!selectedBookId) return null;
-  return appState.books.find(b => Number(b.id) === Number(selectedBookId)) || null;
+  for (const livro of appState.books || []) {
+    if (Number(livro.id) === Number(selectedBookId)) {
+      return livro;
+    }
+  }
+  return null;
 }
 
-function showToast(message, type = 'info') {
+// Mostra uma mensagem rápida (toast) no canto da tela
+function showToast(mensagem, tipo = 'info') {
   let toast = document.getElementById('appToast');
   if (!toast) {
     toast = document.createElement('div');
     toast.id = 'appToast';
-    toast.setAttribute('role', 'status');
     document.body.appendChild(toast);
   }
-  toast.textContent = message;
-  toast.className = 'app-toast' + (type === 'error' ? ' is-error' : type === 'success' ? ' is-success' : '');
+  toast.textContent = mensagem;
+  toast.className = 'app-toast' + (tipo === 'error' ? ' is-error' : tipo === 'success' ? ' is-success' : '');
   toast.classList.remove('hidden');
 
-  if (toastTimerId) clearTimeout(toastTimerId);
-  toastTimerId = setTimeout(() => {
-    toast.classList.add('hidden');
-  }, 3600);
+  setTimeout(() => toast.classList.add('hidden'), 3500);
 }
 
+// Envia uma ação para php/api.php e atualiza o estado da página
 async function apiRequest(action, payload = {}) {
-  const isFormData = payload instanceof FormData;
-  const options = { method: 'POST' };
+  const opcoes = { method: 'POST' };
 
-  if (isFormData) {
+  if (payload instanceof FormData) {
     payload.append('action', action);
-    options.body = payload;
+    opcoes.body = payload;
   } else {
-    options.headers = { 'Content-Type': 'application/json' };
-    options.body = JSON.stringify({ action, ...payload });
+    opcoes.headers = { 'Content-Type': 'application/json' };
+    opcoes.body = JSON.stringify({ action, ...payload });
   }
 
-  const response = await fetch('php/api.php', options);
-  const data = await response.json();
+  const resposta = await fetch('php/api.php', opcoes);
+  const dados = await resposta.json();
 
-  if (!response.ok || !data.ok) {
-    throw new Error(data.message || 'Erro ao processar solicitação.');
+  if (!resposta.ok || !dados.ok) {
+    throw new Error(dados.message || 'Erro ao processar solicitação.');
   }
 
-  if (data.state) {
-    appState = data.state;
+  // Sempre que o PHP devolve o estado atualizado do banco, sincroniza na tela
+  if (dados.state) {
+    appState = dados.state;
     syncUserUI();
   }
-  return data;
+  return dados;
 }
 
+// Atualiza nome, nível RBAC e notificações na barra superior e menu lateral
 function syncUserUI() {
   const user = appState.currentUser || {};
   const role = Number(appState.currentRole || 1);
 
-  const nameEl = document.getElementById('userDisplayName');
-  const roleEl = document.getElementById('userDisplayRole');
-  const raEl = document.getElementById('userDisplayRA');
-  const letterEl = document.getElementById('userAvatarLetter');
-  const gestaoBtn = document.getElementById('side-gestao');
-  const adminBox = document.getElementById('adminLevel3Box');
-  const badgeEl = document.getElementById('loanBadgeCount');
-  const supportEmail = document.getElementById('supportEmailInput');
-  const authRa = document.getElementById('authRaInput');
+  document.getElementById('userDisplayName').textContent = user.name || '';
+  document.getElementById('userDisplayRole').textContent = user.roleLabel || '';
+  document.getElementById('userDisplayRA').textContent = user.raDisplay || '';
+  document.getElementById('userAvatarLetter').textContent = user.avatar || 'U';
+  document.getElementById('supportEmailInput').value = user.email || '';
+  document.getElementById('authRaInput').value = user.ra || '';
 
-  if (nameEl) nameEl.textContent = user.name || '';
-  if (roleEl) roleEl.textContent = user.roleLabel || '';
-  if (raEl) raEl.textContent = user.raDisplay || '';
-  if (letterEl) letterEl.textContent = user.avatar || 'U';
-  if (supportEmail && !supportEmail.dataset.dirty) supportEmail.value = user.email || '';
-  if (authRa) authRa.value = user.ra || '';
+  // Só Nível 2 e 3 veem a aba Gestão; só Nível 3 vê o painel Admin
+  document.getElementById('side-gestao').classList.toggle('hidden', role < 2);
+  document.getElementById('adminLevel3Box').classList.toggle('hidden', role !== 3);
 
-  if (gestaoBtn) {
-    gestaoBtn.classList.toggle('hidden', role < 2);
-  }
-  if (adminBox) {
-    adminBox.classList.toggle('hidden', role !== 3);
-  }
-  if (badgeEl) {
-    const activeLoans = Number(appState.activeLoansCount ?? 0);
-    badgeEl.textContent = String(activeLoans);
-    badgeEl.classList.toggle('hidden', activeLoans <= 0);
-  }
+  const badge = document.getElementById('loanBadgeCount');
+  const ativos = Number(appState.activeLoansCount || 0);
+  badge.textContent = ativos;
+  badge.classList.toggle('hidden', ativos <= 0);
 }
 
-function setActiveSidebarBtn(activeId) {
+// Marca o botão ativo no menu lateral
+function setActiveSidebarBtn(idBotao) {
   document.querySelectorAll('.side-nav-btn').forEach(btn => {
-    btn.classList.toggle('is-active', btn.id === activeId);
+    btn.classList.toggle('is-active', btn.id === idBotao);
   });
 }
 
-function switchTab(tab, keepShelfFilterMode = false) {
-  activeTab = tab;
-  ['estantes', 'colecoes', 'emprestimos', 'suporte', 'gestao'].forEach(id => {
-    const sec = document.getElementById(`tab-${id}`);
-    if (sec) sec.classList.add('hidden');
-  });
+// Troca entre as abas principais (Estantes, Coleções, Empréstimos, Suporte, Gestão)
+function switchTab(aba, manterFiltro = false) {
+  activeTab = aba;
+  const abas = ['estantes', 'colecoes', 'emprestimos', 'suporte', 'gestao'];
 
-  const targetSec = document.getElementById(`tab-${tab}`);
-  if (targetSec) targetSec.classList.remove('hidden');
+  for (const id of abas) {
+    document.getElementById('tab-' + id).classList.add('hidden');
+  }
+  document.getElementById('tab-' + aba).classList.remove('hidden');
 
-  if (!keepShelfFilterMode) {
-    setActiveSidebarBtn(`side-${tab}`);
+  if (!manterFiltro) {
+    setActiveSidebarBtn('side-' + aba);
   }
 
-  if (tab === 'colecoes' && typeof renderCollections === 'function') renderCollections();
-  if (tab === 'emprestimos' && typeof renderLoans === 'function') renderLoans();
-  if (tab === 'gestao' && typeof renderReportTable === 'function') renderReportTable();
-  if (tab === 'suporte' && typeof renderSupportTickets === 'function') renderSupportTickets();
+  if (aba === 'colecoes') renderCollections();
+  if (aba === 'emprestimos') renderLoans();
+  if (aba === 'gestao') renderReportTable();
+  if (aba === 'suporte') {
+    renderSupportTickets();
+    recommendByTopic();
+  }
 }
 
+// Troca o perfil de usuário (Nível 1, 2 ou 3) no backend PHP
 async function switchRole(role) {
   closeAllPopovers();
   try {
     await apiRequest('switch_role', { role });
     if (Number(role) === 1 && activeTab === 'gestao') {
       switchTab('estantes');
-    } else if (activeTab === 'gestao' && typeof renderReportTable === 'function') {
+    } else if (activeTab === 'gestao') {
       renderReportTable();
     }
-    if (typeof renderShelf === 'function') renderShelf();
-    showToast(`Perfil alterado para ${appState.currentUser.name}.`, 'success');
-  } catch (err) {
-    showToast(err.message, 'error');
+    renderShelf();
+    showToast('Perfil alterado para ' + appState.currentUser.name + '.', 'success');
+  } catch (erro) {
+    showToast(erro.message, 'error');
   }
 }
 
-function togglePopover(popoverId) {
-  const target = document.getElementById(popoverId);
-  if (!target) return;
-  const willOpen = target.classList.contains('hidden');
+// Abre/fecha menus suspensos do cabeçalho (Filtros, Notificações, Perfil)
+function togglePopover(id) {
+  const alvo = document.getElementById(id);
+  const estavaFechado = alvo.classList.contains('hidden');
   closeAllPopovers();
-  if (willOpen) {
-    target.classList.remove('hidden');
+  if (estavaFechado) {
+    alvo.classList.remove('hidden');
   }
 }
 
 function closeAllPopovers() {
-  document.querySelectorAll('.header-popover').forEach(el => {
-    el.classList.add('hidden');
-  });
+  document.querySelectorAll('.header-popover').forEach(el => el.classList.add('hidden'));
 }
 
-function applySavedTheme() {
-  const saved = localStorage.getItem('biblioteca_theme');
-  const isDark = saved === 'dark';
-  document.documentElement.classList.toggle('dark', isDark);
-  const icon = document.getElementById('themeIcon');
-  if (icon) icon.textContent = isDark ? '☀️' : '🌙';
-}
-
+// Inicializa tema claro/escuro e eventos globais ao carregar a página
 document.addEventListener('DOMContentLoaded', () => {
-  applySavedTheme();
+  const escuro = localStorage.getItem('biblioteca_theme') === 'dark';
+  document.documentElement.classList.toggle('dark', escuro);
+  document.getElementById('themeIcon').textContent = escuro ? '☀️' : '🌙';
+
+  document.getElementById('themeToggle').addEventListener('click', () => {
+    const ativouEscuro = document.documentElement.classList.toggle('dark');
+    localStorage.setItem('biblioteca_theme', ativouEscuro ? 'dark' : 'light');
+    document.getElementById('themeIcon').textContent = ativouEscuro ? '☀️' : '🌙';
+  });
+
+  // Fecha popovers ao clicar fora
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('[data-popover-root]')) closeAllPopovers();
+  });
+
+  // Fecha modais e menus ao apertar ESC
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeAllPopovers();
+      closeBookModal();
+      closeAuthModal();
+    }
+  });
+
   syncUserUI();
-
-  const themeBtn = document.getElementById('themeToggle');
-  if (themeBtn) {
-    themeBtn.addEventListener('click', () => {
-      const isDark = document.documentElement.classList.toggle('dark');
-      localStorage.setItem('biblioteca_theme', isDark ? 'dark' : 'light');
-      const icon = document.getElementById('themeIcon');
-      if (icon) icon.textContent = isDark ? '☀️' : '🌙';
-    });
-  }
-
-  const supportEmail = document.getElementById('supportEmailInput');
-  if (supportEmail) {
-    supportEmail.addEventListener('input', () => {
-      supportEmail.dataset.dirty = '1';
-    });
-  }
-
-  document.addEventListener('click', (event) => {
-    if (!event.target.closest('[data-popover-root]')) {
-      closeAllPopovers();
-    }
-  });
-
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') {
-      closeAllPopovers();
-      if (typeof closeBookModal === 'function') closeBookModal();
-      if (typeof closeAuthModal === 'function') closeAuthModal();
-    }
-  });
-
-  if (typeof renderShelf === 'function') renderShelf();
+  renderShelf();
 });

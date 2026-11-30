@@ -1,10 +1,11 @@
-
 <?php
     $computador = "localhost";
     $usuario = "root";
     $senha = "";
     $db = "biblioteca_fatec";
-    $con = mysqli_connect($computador, $usuario, $senha, $db);
+    $porta    = 3308;
+    $con = mysqli_connect($computador, $usuario, $senha, $db, $porta);
+    
 
     if(!$con){
         echo "Erro ao conectar ao SGBD.";

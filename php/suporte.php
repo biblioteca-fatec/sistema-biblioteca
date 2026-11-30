@@ -5,6 +5,7 @@ if (!isset($state)) {
 }
 $cssBase = getCssBase(__FILE__);
 $currentUser = getCurrentUser($state);
+$userCourse = $currentUser['course'] ?? 'ADS';
 ?>
 <link rel="stylesheet" href="<?= e($cssBase) ?>suporte.css">
 
@@ -41,9 +42,7 @@ $currentUser = getCurrentUser($state);
       <button type="submit" class="px-4 py-2 rounded-lg bg-[#b21e23] text-white text-xs font-bold hover:opacity-90 transition">Buscar</button>
     </form>
     <div id="topicRecommendOutput" class="p-3.5 rounded-xl bg-[#f3eadc] dark:bg-stone-800 text-xs space-y-1.5">
-      <p class="font-semibold">Sugestões prontas para o seu curso (<?= e($currentUser['course']) ?>):</p>
-      <button type="button" onclick="openBookModal(1)" class="block text-left hover:underline">• PHP &amp; MySQL: Desenvolvimento Web Procedural (★ 4.9)</button>
-      <button type="button" onclick="openBookModal(5)" class="block text-left hover:underline">• Sistemas de Banco de Dados Relacionais (★ 4.9)</button>
+      <p class="font-semibold">Sugestões prontas para o seu curso (<?= e($userCourse) ?>):</p>
     </div>
   </div>
 </section>

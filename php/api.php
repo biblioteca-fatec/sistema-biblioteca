@@ -1,508 +1,462 @@
 <?php
 /**
- * API PHP procedural para operações da Biblioteca Digital.
+ * API em PHP procedural: recebe ações do JavaScript, altera o MySQL e devolve JSON.
  */
 
 require_once __DIR__ . '/config.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
-function jsonResponse(bool $ok, string $message = '', array $extra = [], int $status = 200): void
+// Envia a resposta em JSON e encerra o script
+function responderJson($ok, $mensagem = '', $extra = [], $statusHttp = 200)
 {
-    http_response_code($status);
+    http_response_code($statusHttp);
     echo json_encode(
-        array_merge(['ok' => $ok, 'message' => $message], $extra),
+        array_merge(['ok' => $ok, 'message' => $mensagem], $extra),
         JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
     );
     exit;
 }
 
-function getRequestPayload(): array
+// Apaga do disco apenas capas enviadas pelo formulário (uploads/covers/)
+function apagarCapaEnviada($caminho)
 {
-    if (!empty($_POST)) {
-        return $_POST;
-    }
-    $raw = file_get_contents('php://input');
-    if ($raw !== false && trim($raw) !== '') {
-        $decoded = json_decode($raw, true);
-        if (is_array($decoded)) {
-            return $decoded;
+    if ($caminho && str_starts_with($caminho, PASTA_CAPAS_WEB)) {
+        $arquivo = PASTA_CAPAS_FISICA . basename($caminho);
+        if (is_file($arquivo)) {
+            @unlink($arquivo);
         }
     }
-    return [];
 }
 
-function removeUploadedCoverFile(?string $coverPath): void
-{
-    if (!$coverPath || !str_starts_with($coverPath, UPLOAD_COVERS_WEB)) {
-        return;
-    }
-    $fileName = basename($coverPath);
-    $fullPath = UPLOAD_COVERS_DIR . DIRECTORY_SEPARATOR . $fileName;
-    if (is_file($fullPath)) {
-        @unlink($fullPath);
-    }
+$estado = getAppState();
+if (!$estado['dbConnected']) {
+    responderJson(false, 'Erro ao conectar ao banco: ' . $estado['dbError'], [], 500);
 }
 
-$state = getAppState();
-$payload = getRequestPayload();
-$action = (string) ($payload['action'] ?? ($_GET['action'] ?? ''));
+// Lê os dados enviados via formulário (FormData) ou JSON
+$dados = !empty($_POST) ? $_POST : (json_decode(file_get_contents('php://input'), true) ?: []);
+$acao  = $dados['action'] ?? ($_GET['action'] ?? '');
 
-if ($_SERVER['REQUEST_METHOD'] === 'GET' && $action === 'state') {
-    jsonResponse(true, '', ['state' => getPublicClientState($state)]);
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && $acao === 'state') {
+    responderJson(true, '', ['state' => getPublicClientState($estado)]);
 }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    jsonResponse(false, 'Método HTTP não permitido.', [], 405);
+    responderJson(false, 'Método HTTP não permitido.', [], 405);
 }
 
-$currentRole = (int) ($state['currentRole'] ?? 1);
-$currentUser = getCurrentUser($state);
+$nivelAtual   = (int) $estado['currentRole'];
+$usuarioAtual = getCurrentUser($estado);
+$usuarioId    = (int) $usuarioAtual['id'];
 
-switch ($action) {
-    case 'switch_role': {
-        $role = (int) ($payload['role'] ?? 1);
-        if (!isset($state['users'][$role])) {
-            jsonResponse(false, 'Nível de acesso inválido.', [], 400);
+switch ($acao) {
+
+    // 1. Trocar perfil rápido (Nível 1, 2 ou 3)
+    case 'switch_role':
+        $role = (int) ($dados['role'] ?? 1);
+        if (!isset($estado['users'][$role])) {
+            responderJson(false, 'Nível de acesso inválido.', [], 400);
         }
-        $state['currentRole'] = $role;
-        saveAppState($state);
-        jsonResponse(true, 'Perfil alterado com sucesso.', ['state' => getPublicClientState($state)]);
-    }
+        $_SESSION['currentRole']   = $role;
+        $_SESSION['currentUserId'] = $estado['users'][$role]['id'];
+        $novoEstado = getAppState();
+        responderJson(true, 'Perfil alterado com sucesso.', ['state' => getPublicClientState($novoEstado)]);
 
-    case 'login': {
-        $ra = trim((string) ($payload['ra'] ?? ''));
-        $password = (string) ($payload['password'] ?? '');
+    // 2. Login com RA e senha (SHA-256 + Salt)
+    case 'login':
+        $ra    = trim($dados['ra'] ?? '');
+        $senha = $dados['password'] ?? '';
 
-        if ($ra === '' || $password === '') {
-            jsonResponse(false, 'Informe o RA/Matrícula e a senha.', [], 400);
+        if ($ra === '' || $senha === '') {
+            responderJson(false, 'Informe o RA/Matrícula e a senha.', [], 400);
         }
 
-        $matchedRole = null;
-        foreach ($state['users'] as $roleId => $user) {
-            if (strcasecmp($user['ra'], $ra) === 0 && verifySaltedPassword($password, $user)) {
-                $matchedRole = (int) $roleId;
-                break;
+        $stmt = mysqli_prepare($con, "SELECT * FROM usuarios WHERE LOWER(ra) = LOWER(?) LIMIT 1");
+        mysqli_stmt_bind_param($stmt, "s", $ra);
+        mysqli_stmt_execute($stmt);
+        $linha = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+        mysqli_stmt_close($stmt);
+
+        if (!$linha) {
+            responderJson(false, 'RA/Matrícula ou senha inválidos.', [], 401);
+        }
+
+        $usuario = formatarUsuario($linha);
+        if (!verifySaltedPassword($senha, $usuario)) {
+            responderJson(false, 'RA/Matrícula ou senha inválidos.', [], 401);
+        }
+
+        $_SESSION['currentRole']   = $usuario['role'];
+        $_SESSION['currentUserId'] = $usuario['id'];
+        $novoEstado = getAppState();
+        responderJson(true, 'Sessão autenticada como ' . $usuario['name'] . '!', ['state' => getPublicClientState($novoEstado)]);
+
+    // 3. Recuperar senha (busca o e-mail pelo RA)
+    case 'recover_password':
+        $ra = trim($dados['ra'] ?? '');
+        $emailDestino = $usuarioAtual['email'];
+
+        if ($ra !== '') {
+            $stmt = mysqli_prepare($con, "SELECT email FROM usuarios WHERE LOWER(ra) = LOWER(?) LIMIT 1");
+            mysqli_stmt_bind_param($stmt, "s", $ra);
+            mysqli_stmt_execute($stmt);
+            $linha = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+            mysqli_stmt_close($stmt);
+            if ($linha) {
+                $emailDestino = $linha['email'];
             }
         }
+        responderJson(true, 'E-mail de redefinição enviado para ' . $emailDestino . '.');
 
-        if ($matchedRole === null) {
-            jsonResponse(false, 'RA/Matrícula ou senha inválidos (verificação SHA-256 + Salt).', [], 401);
+    // 4. Cadastrar ou editar livro (Nível 2 e 3)
+    case 'save_book':
+        if ($nivelAtual < 2) {
+            responderJson(false, 'Acesso restrito a Bibliotecário ou Admin.', [], 403);
         }
 
-        $state['currentRole'] = $matchedRole;
-        saveAppState($state);
-        $logged = getCurrentUser($state);
-        jsonResponse(true, 'Sessão autenticada como ' . $logged['name'] . '!', [
-            'state' => getPublicClientState($state),
-        ]);
-    }
+        $id        = (int) ($dados['id'] ?? 0);
+        $titulo    = trim($dados['title'] ?? '');
+        $autor     = trim($dados['author'] ?? '');
+        $categoria = trim($dados['category'] ?? 'Programação & Web');
+        $curso     = trim($dados['course'] ?? 'ADS');
+        $formato   = trim($dados['format'] ?? 'PDF');
+        $estoque   = max(0, (int) ($dados['stock'] ?? 0));
+        $sinopse   = trim($dados['synopsis'] ?? '');
 
-    case 'recover_password': {
-        $ra = trim((string) ($payload['ra'] ?? ''));
-        $targetEmail = $currentUser['email'];
-        foreach ($state['users'] as $user) {
-            if ($ra !== '' && strcasecmp($user['ra'], $ra) === 0) {
-                $targetEmail = $user['email'];
-                break;
+        if ($titulo === '' || $autor === '') {
+            responderJson(false, 'Título e autor são obrigatórios.', [], 400);
+        }
+
+        // Upload opcional de imagem de capa
+        $novaCapa = null;
+        if (isset($_FILES['cover']) && $_FILES['cover']['error'] === UPLOAD_ERR_OK) {
+            $ext = strtolower(pathinfo($_FILES['cover']['name'], PATHINFO_EXTENSION));
+            if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif'])) {
+                responderJson(false, 'Formato inválido. Use JPG, PNG, WEBP ou GIF.', [], 400);
             }
-        }
-        jsonResponse(true, 'E-mail de redefinição enviado para ' . $targetEmail . '.');
-    }
-
-    case 'save_book': {
-        if ($currentRole < 2) {
-            jsonResponse(false, 'Permissão negada. Acesso restrito a Bibliotecário ou Admin.', [], 403);
-        }
-
-        $id = (int) ($payload['id'] ?? 0);
-        $title = trim((string) ($payload['title'] ?? ''));
-        $author = trim((string) ($payload['author'] ?? ''));
-        $category = trim((string) ($payload['category'] ?? ''));
-        $course = trim((string) ($payload['course'] ?? ''));
-        $format = trim((string) ($payload['format'] ?? 'PDF'));
-        $stock = max(0, (int) ($payload['stock'] ?? 0));
-        $synopsis = trim((string) ($payload['synopsis'] ?? ''));
-
-        if ($title === '' || $author === '') {
-            jsonResponse(false, 'Título e autor são obrigatórios.', [], 400);
-        }
-        if (!in_array($category, $state['categories'], true)) {
-            $category = $state['categories'][0];
-        }
-        if (!array_key_exists($course, $state['courses'])) {
-            $course = 'ADS';
-        }
-        if (!in_array($format, ['PDF', 'FÍSICO'], true)) {
-            $format = 'PDF';
-        }
-
-        $uploadedCoverPath = null;
-        if (isset($_FILES['cover']) && $_FILES['cover']['error'] !== UPLOAD_ERR_NO_FILE) {
-            if ($_FILES['cover']['error'] !== UPLOAD_ERR_OK) {
-                jsonResponse(false, 'Erro no upload da imagem de capa.', [], 400);
+            if (!is_dir(PASTA_CAPAS_FISICA)) {
+                mkdir(PASTA_CAPAS_FISICA, 0775, true);
             }
-            if ($_FILES['cover']['size'] > 3 * 1024 * 1024) {
-                jsonResponse(false, 'A imagem de capa deve ter no máximo 3 MB.', [], 400);
+            $nomeArquivo = 'capa_' . time() . '_' . rand(100, 999) . '.' . $ext;
+            if (move_uploaded_file($_FILES['cover']['tmp_name'], PASTA_CAPAS_FISICA . $nomeArquivo)) {
+                $novaCapa = PASTA_CAPAS_WEB . $nomeArquivo;
             }
-
-            $allowedExt = [
-                'image/jpeg' => 'jpg',
-                'image/png' => 'png',
-                'image/webp' => 'webp',
-                'image/gif' => 'gif',
-            ];
-            $finfo = new finfo(FILEINFO_MIME_TYPE);
-            $mime = $finfo->file($_FILES['cover']['tmp_name']);
-            if (!isset($allowedExt[$mime])) {
-                jsonResponse(false, 'Formato de imagem inválido. Use JPG, PNG, WEBP ou GIF.', [], 400);
-            }
-
-            ensureUploadDir();
-            $fileName = 'capa_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $allowedExt[$mime];
-            $dest = UPLOAD_COVERS_DIR . DIRECTORY_SEPARATOR . $fileName;
-            if (!move_uploaded_file($_FILES['cover']['tmp_name'], $dest)) {
-                jsonResponse(false, 'Não foi possível salvar a imagem enviada.', [], 500);
-            }
-            $uploadedCoverPath = UPLOAD_COVERS_WEB . $fileName;
         }
 
         if ($id > 0) {
-            $updated = false;
-            foreach ($state['books'] as &$book) {
-                if ((int) $book['id'] === $id) {
-                    $book['title'] = $title;
-                    $book['author'] = $author;
-                    $book['category'] = $category;
-                    $book['course'] = $course;
-                    $book['format'] = $format;
-                    $book['stock'] = $stock;
-                    if ($synopsis !== '') {
-                        $book['synopsis'] = $synopsis;
-                    }
-                    if ($uploadedCoverPath !== null) {
-                        removeUploadedCoverFile($book['cover'] ?? '');
-                        $book['cover'] = $uploadedCoverPath;
-                    }
-                    $updated = true;
-                    break;
-                }
-            }
-            unset($book);
+            // Edição de livro existente
+            $stmtBusca = mysqli_prepare($con, "SELECT imagem_capa, sinopse FROM livros WHERE id = ?");
+            mysqli_stmt_bind_param($stmtBusca, "i", $id);
+            mysqli_stmt_execute($stmtBusca);
+            $atual = mysqli_fetch_assoc(mysqli_stmt_get_result($stmtBusca));
+            mysqli_stmt_close($stmtBusca);
 
-            if (!$updated) {
-                if ($uploadedCoverPath !== null) {
-                    removeUploadedCoverFile($uploadedCoverPath);
-                }
-                jsonResponse(false, 'Obra não encontrada para edição.', [], 404);
+            if (!$atual) {
+                responderJson(false, 'Obra não encontrada.', [], 404);
             }
+
+            $capaFinal = $novaCapa ?? $atual['imagem_capa'];
+            if ($novaCapa && $atual['imagem_capa']) {
+                apagarCapaEnviada($atual['imagem_capa']);
+            }
+            if ($sinopse === '') {
+                $sinopse = $atual['sinopse'];
+            }
+
+            $stmt = mysqli_prepare($con, "UPDATE livros SET titulo=?, autor=?, categoria=?, curso=?, formato=?, estoque=?, sinopse=?, imagem_capa=? WHERE id=?");
+            mysqli_stmt_bind_param($stmt, "sssssissi", $titulo, $autor, $categoria, $curso, $formato, $estoque, $sinopse, $capaFinal, $id);
+            mysqli_stmt_execute($stmt);
+            mysqli_stmt_close($stmt);
         } else {
-            $maxId = 0;
-            foreach ($state['books'] as $b) {
-                $maxId = max($maxId, (int) $b['id']);
+            // Cadastro de livro novo
+            if ($sinopse === '') {
+                $sinopse = 'Obra cadastrada no acervo da Fatec Araraquara.';
             }
-            $newId = $maxId + 1;
-            $palette = ['bg-[#2b579a]', 'bg-[#0d7a6f]', 'bg-[#9e2622]', 'bg-[#0e7c47]', 'bg-[#4a3723]', 'bg-[#5b21b6]'];
-            $bg = $palette[$newId % count($palette)];
-            $finalSynopsis = $synopsis !== '' ? $synopsis : 'Obra cadastrada no acervo da Fatec Araraquara.';
+            $cores = ['bg-[#2b579a]', 'bg-[#0d7a6f]', 'bg-[#9e2622]', 'bg-[#0e7c47]', 'bg-[#4a3723]', 'bg-[#5b21b6]'];
+            $cor   = $cores[array_rand($cores)];
+            $pt    = "1. Visão Geral da Obra: $sinopse\n\nMaterial catalogado na Biblioteca Digital Fatec Araraquara.";
+            $en    = "1. Book Overview: $sinopse\n\nMaterial cataloged in the Fatec Araraquara Digital Library.";
 
-            array_unshift($state['books'], [
-                'id' => $newId,
-                'title' => $title,
-                'author' => $author,
-                'category' => $category,
-                'course' => $course,
-                'format' => $format,
-                'stock' => $stock,
-                'loans' => 0,
-                'rating' => 5.0,
-                'bg' => $bg,
-                'cover' => $uploadedCoverPath ?? '',
-                'synopsis' => $finalSynopsis,
-                'excerptPt' => [
-                    '1. Visão Geral da Obra: ' . $finalSynopsis,
-                    'Material catalogado no sistema da Biblioteca Digital Fatec Araraquara para consulta acadêmica.'
-                ],
-                'excerptEn' => [
-                    '1. Book Overview (Translated): ' . $finalSynopsis,
-                    'Material cataloged in the Fatec Araraquara Digital Library for academic reference.'
-                ],
-            ]);
+            $stmt = mysqli_prepare($con, "INSERT INTO livros (titulo, autor, categoria, curso, formato, estoque, cor_capa, imagem_capa, sinopse, trecho_pt, trecho_en) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+            mysqli_stmt_bind_param($stmt, "sssssisssss", $titulo, $autor, $categoria, $curso, $formato, $estoque, $cor, $novaCapa, $sinopse, $pt, $en);
+            mysqli_stmt_execute($stmt);
+            mysqli_stmt_close($stmt);
         }
 
-        saveAppState($state);
-        jsonResponse(true, 'Obra salva com sucesso!', ['state' => getPublicClientState($state)]);
-    }
+        $novoEstado = getAppState();
+        responderJson(true, 'Obra salva com sucesso!', ['state' => getPublicClientState($novoEstado)]);
 
-    case 'remove_cover': {
-        if ($currentRole < 2) {
-            jsonResponse(false, 'Permissão negada.', [], 403);
+    // 5. Remover capa de um livro
+    case 'remove_cover':
+        if ($nivelAtual < 2) {
+            responderJson(false, 'Permissão negada.', [], 403);
         }
-        $id = (int) ($payload['id'] ?? 0);
-        foreach ($state['books'] as &$book) {
-            if ((int) $book['id'] === $id) {
-                removeUploadedCoverFile($book['cover'] ?? '');
-                $book['cover'] = '';
-                break;
-            }
-        }
-        unset($book);
-        saveAppState($state);
-        jsonResponse(true, 'Capa removida com sucesso.', ['state' => getPublicClientState($state)]);
-    }
+        $id = (int) ($dados['id'] ?? 0);
 
-    case 'delete_book': {
-        if ($currentRole < 2) {
-            jsonResponse(false, 'Permissão negada.', [], 403);
-        }
-        $id = (int) ($payload['id'] ?? 0);
-        $newBooks = [];
-        foreach ($state['books'] as $book) {
-            if ((int) $book['id'] === $id) {
-                removeUploadedCoverFile($book['cover'] ?? '');
-                continue;
-            }
-            $newBooks[] = $book;
-        }
-        $state['books'] = $newBooks;
-        foreach ($state['collections'] as &$col) {
-            $col['ids'] = array_values(array_filter($col['ids'], fn($bid) => (int) $bid !== $id));
-        }
-        unset($col);
-        saveAppState($state);
-        jsonResponse(true, 'Obra removida do acervo.', ['state' => getPublicClientState($state)]);
-    }
+        $stmt = mysqli_prepare($con, "SELECT imagem_capa FROM livros WHERE id = ?");
+        mysqli_stmt_bind_param($stmt, "i", $id);
+        mysqli_stmt_execute($stmt);
+        $linha = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+        mysqli_stmt_close($stmt);
 
-    case 'reserve_book': {
-        $bookId = (int) ($payload['bookId'] ?? 0);
-        $foundIndex = null;
-        foreach ($state['books'] as $idx => $book) {
-            if ((int) $book['id'] === $bookId) {
-                $foundIndex = $idx;
-                break;
-            }
-        }
-        if ($foundIndex === null) {
-            jsonResponse(false, 'Obra não encontrada.', [], 404);
-        }
-        if ((int) $state['books'][$foundIndex]['stock'] <= 0) {
-            jsonResponse(false, 'Sem exemplares físicos disponíveis no momento.', [], 400);
+        if ($linha) {
+            apagarCapaEnviada($linha['imagem_capa']);
         }
 
-        $state['books'][$foundIndex]['stock'] -= 1;
-        $state['books'][$foundIndex]['loans'] += 1;
+        $stmtUpd = mysqli_prepare($con, "UPDATE livros SET imagem_capa = NULL WHERE id = ?");
+        mysqli_stmt_bind_param($stmtUpd, "i", $id);
+        mysqli_stmt_execute($stmtUpd);
+        mysqli_stmt_close($stmtUpd);
 
-        $today = date('d/m/Y');
-        $due = date('d/m/Y', strtotime('+14 days'));
-        array_unshift($state['loans'], [
-            'id' => (int) (microtime(true) * 1000),
-            'bookId' => $bookId,
-            'title' => $state['books'][$foundIndex]['title'],
-            'ra' => $currentUser['ra'],
-            'date' => $today,
-            'due' => $due,
-            'status' => 'Reservado',
-        ]);
+        $novoEstado = getAppState();
+        responderJson(true, 'Capa removida com sucesso.', ['state' => getPublicClientState($novoEstado)]);
 
-        saveAppState($state);
-        jsonResponse(true, 'Reserva realizada! Notificação enviada para ' . $currentUser['email'] . '.', [
-            'state' => getPublicClientState($state),
-        ]);
-    }
-
-    case 'renew_loan': {
-        $loanId = (int) ($payload['loanId'] ?? 0);
-        $updated = false;
-        foreach ($state['loans'] as &$loan) {
-            if ((int) ($loan['id'] ?? 0) === $loanId) {
-                if (($loan['status'] ?? '') === 'Devolvido') {
-                    jsonResponse(false, 'Empréstimo já devolvido não pode ser renovado.', [], 400);
-                }
-                $parsed = DateTime::createFromFormat('d/m/Y', (string) $loan['due']);
-                $baseDate = $parsed ?: new DateTime();
-                $baseDate->modify('+14 days');
-                $loan['due'] = $baseDate->format('d/m/Y');
-                $loan['status'] = 'Renovado';
-                $updated = true;
-                break;
-            }
+    // 6. Excluir livro do acervo
+    case 'delete_book':
+        if ($nivelAtual < 2) {
+            responderJson(false, 'Permissão negada.', [], 403);
         }
-        unset($loan);
+        $id = (int) ($dados['id'] ?? 0);
 
-        if (!$updated) {
-            jsonResponse(false, 'Empréstimo não encontrado.', [], 404);
-        }
-        saveAppState($state);
-        jsonResponse(true, 'Empréstimo renovado por mais 14 dias!', ['state' => getPublicClientState($state)]);
-    }
+        $stmt = mysqli_prepare($con, "SELECT imagem_capa FROM livros WHERE id = ?");
+        mysqli_stmt_bind_param($stmt, "i", $id);
+        mysqli_stmt_execute($stmt);
+        $linha = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+        mysqli_stmt_close($stmt);
 
-    case 'return_loan': {
-        $loanId = (int) ($payload['loanId'] ?? 0);
-        $bookIdToRestore = 0;
-        $updated = false;
-        foreach ($state['loans'] as &$loan) {
-            if ((int) ($loan['id'] ?? 0) === $loanId) {
-                if (($loan['status'] ?? '') === 'Devolvido') {
-                    jsonResponse(false, 'Este exemplar já foi devolvido.', [], 400);
-                }
-                $loan['status'] = 'Devolvido';
-                $bookIdToRestore = (int) ($loan['bookId'] ?? 0);
-                $updated = true;
-                break;
-            }
-        }
-        unset($loan);
-
-        if (!$updated) {
-            jsonResponse(false, 'Empréstimo não encontrado.', [], 404);
+        // Remove registros vinculados antes de excluir o livro
+        foreach (['colecoes', 'avaliacoes', 'grifos', 'emprestimos'] as $tabela) {
+            $stmtFilho = mysqli_prepare($con, "DELETE FROM $tabela WHERE livro_id = ?");
+            mysqli_stmt_bind_param($stmtFilho, "i", $id);
+            mysqli_stmt_execute($stmtFilho);
+            mysqli_stmt_close($stmtFilho);
         }
 
-        if ($bookIdToRestore > 0) {
-            foreach ($state['books'] as &$book) {
-                if ((int) $book['id'] === $bookIdToRestore) {
-                    $book['stock'] += 1;
-                    break;
-                }
-            }
-            unset($book);
+        $stmtDel = mysqli_prepare($con, "DELETE FROM livros WHERE id = ?");
+        mysqli_stmt_bind_param($stmtDel, "i", $id);
+        mysqli_stmt_execute($stmtDel);
+        mysqli_stmt_close($stmtDel);
+
+        if ($linha) {
+            apagarCapaEnviada($linha['imagem_capa']);
         }
 
-        saveAppState($state);
-        jsonResponse(true, 'Devolução registrada e estoque atualizado.', ['state' => getPublicClientState($state)]);
-    }
+        $novoEstado = getAppState();
+        responderJson(true, 'Obra removida do acervo.', ['state' => getPublicClientState($novoEstado)]);
 
-    case 'create_collection': {
-        $name = trim((string) ($payload['name'] ?? ''));
-        if ($name === '') {
-            jsonResponse(false, 'Informe o nome da coleção.', [], 400);
-        }
-        $state['collections'][] = [
-            'id' => (int) (microtime(true) * 1000),
-            'name' => $name,
-            'ids' => [],
-        ];
-        saveAppState($state);
-        jsonResponse(true, 'Coleção criada com sucesso!', ['state' => getPublicClientState($state)]);
-    }
+    // 7. Reservar exemplar físico
+    case 'reserve_book':
+        $bookId = (int) ($dados['bookId'] ?? 0);
 
-    case 'add_to_collection': {
-        $bookId = (int) ($payload['bookId'] ?? 0);
-        $collectionId = (int) ($payload['collectionId'] ?? 0);
+        $stmt = mysqli_prepare($con, "SELECT estoque FROM livros WHERE id = ?");
+        mysqli_stmt_bind_param($stmt, "i", $bookId);
+        mysqli_stmt_execute($stmt);
+        $livro = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+        mysqli_stmt_close($stmt);
 
-        if (empty($state['collections'])) {
-            $state['collections'][] = ['id' => 1, 'name' => 'Minhas Leituras', 'ids' => []];
+        if (!$livro || (int) $livro['estoque'] <= 0) {
+            responderJson(false, 'Sem exemplares físicos disponíveis no momento.', [], 400);
         }
 
-        $targetName = '';
-        $alreadyExists = false;
-        foreach ($state['collections'] as &$col) {
-            if ($collectionId === 0 || (int) $col['id'] === $collectionId) {
-                $targetName = $col['name'];
-                if (in_array($bookId, $col['ids'], true)) {
-                    $alreadyExists = true;
-                } else {
-                    $col['ids'][] = $bookId;
-                }
-                break;
+        // Diminui 1 do estoque e soma 1 no total de empréstimos
+        $stmtUpd = mysqli_prepare($con, "UPDATE livros SET estoque = estoque - 1, emprestimos = emprestimos + 1 WHERE id = ?");
+        mysqli_stmt_bind_param($stmtUpd, "i", $bookId);
+        mysqli_stmt_execute($stmtUpd);
+        mysqli_stmt_close($stmtUpd);
+
+        // Registra o empréstimo com devolução para daqui 14 dias
+        $stmtIns = mysqli_prepare($con, "INSERT INTO emprestimos (usuario_id, livro_id, data_emprestimo, data_devolucao, status) VALUES (?, ?, CURDATE(), DATE_ADD(CURDATE(), INTERVAL 14 DAY), 'Reservado')");
+        mysqli_stmt_bind_param($stmtIns, "ii", $usuarioId, $bookId);
+        mysqli_stmt_execute($stmtIns);
+        mysqli_stmt_close($stmtIns);
+
+        $novoEstado = getAppState();
+        responderJson(true, 'Reserva realizada! Notificação enviada para ' . $usuarioAtual['email'] . '.', ['state' => getPublicClientState($novoEstado)]);
+
+    // 8. Renovar empréstimo (+14 dias)
+    case 'renew_loan':
+        $loanId = (int) ($dados['loanId'] ?? 0);
+
+        $stmt = mysqli_prepare($con, "UPDATE emprestimos SET data_devolucao = DATE_ADD(data_devolucao, INTERVAL 14 DAY), status = 'Renovado' WHERE id = ? AND status <> 'Devolvido'");
+        mysqli_stmt_bind_param($stmt, "i", $loanId);
+        mysqli_stmt_execute($stmt);
+        mysqli_stmt_close($stmt);
+
+        $novoEstado = getAppState();
+        responderJson(true, 'Empréstimo renovado por mais 14 dias!', ['state' => getPublicClientState($novoEstado)]);
+
+    // 9. Devolver livro (marca como Devolvido e devolve 1 ao estoque)
+    case 'return_loan':
+        $loanId = (int) ($dados['loanId'] ?? 0);
+
+        $stmtBusca = mysqli_prepare($con, "SELECT livro_id, status FROM emprestimos WHERE id = ?");
+        mysqli_stmt_bind_param($stmtBusca, "i", $loanId);
+        mysqli_stmt_execute($stmtBusca);
+        $emp = mysqli_fetch_assoc(mysqli_stmt_get_result($stmtBusca));
+        mysqli_stmt_close($stmtBusca);
+
+        if (!$emp || $emp['status'] === 'Devolvido') {
+            responderJson(false, 'Este exemplar já foi devolvido.', [], 400);
+        }
+
+        $stmtUpd = mysqli_prepare($con, "UPDATE emprestimos SET status = 'Devolvido' WHERE id = ?");
+        mysqli_stmt_bind_param($stmtUpd, "i", $loanId);
+        mysqli_stmt_execute($stmtUpd);
+        mysqli_stmt_close($stmtUpd);
+
+        $stmtLivro = mysqli_prepare($con, "UPDATE livros SET estoque = estoque + 1 WHERE id = ?");
+        mysqli_stmt_bind_param($stmtLivro, "i", $emp['livro_id']);
+        mysqli_stmt_execute($stmtLivro);
+        mysqli_stmt_close($stmtLivro);
+
+        $novoEstado = getAppState();
+        responderJson(true, 'Devolução registrada e estoque atualizado.', ['state' => getPublicClientState($novoEstado)]);
+
+    // 10. Criar coleção pessoal
+    case 'create_collection':
+        $nome = trim($dados['name'] ?? '');
+        if ($nome === '') {
+            responderJson(false, 'Informe o nome da coleção.', [], 400);
+        }
+
+        $stmt = mysqli_prepare($con, "INSERT INTO colecoes (usuario_id, livro_id, nome) VALUES (?, NULL, ?)");
+        mysqli_stmt_bind_param($stmt, "is", $usuarioId, $nome);
+        mysqli_stmt_execute($stmt);
+        mysqli_stmt_close($stmt);
+
+        $novoEstado = getAppState();
+        responderJson(true, 'Coleção criada com sucesso!', ['state' => getPublicClientState($novoEstado)]);
+
+    // 11. Adicionar livro em uma coleção
+    case 'add_to_collection':
+        $bookId = (int) ($dados['bookId'] ?? 0);
+        $colId  = (int) ($dados['collectionId'] ?? 0);
+
+        // Descobre o nome da coleção alvo (ou cria "Minhas Leituras")
+        $nomeColecao = 'Minhas Leituras';
+        if ($colId > 0) {
+            $stmtNome = mysqli_prepare($con, "SELECT nome FROM colecoes WHERE id = ? AND usuario_id = ? LIMIT 1");
+            mysqli_stmt_bind_param($stmtNome, "ii", $colId, $usuarioId);
+            mysqli_stmt_execute($stmtNome);
+            $linha = mysqli_fetch_assoc(mysqli_stmt_get_result($stmtNome));
+            mysqli_stmt_close($stmtNome);
+            if ($linha) {
+                $nomeColecao = $linha['nome'];
             }
         }
-        unset($col);
 
-        saveAppState($state);
-        $msg = $alreadyExists
-            ? 'Esta obra já está na coleção "' . $targetName . '".'
-            : 'Adicionado à coleção "' . $targetName . '"!';
-        jsonResponse(true, $msg, ['state' => getPublicClientState($state)]);
-    }
+        // Verifica se o livro já está nessa coleção
+        $stmtCheck = mysqli_prepare($con, "SELECT id FROM colecoes WHERE usuario_id = ? AND nome = ? AND livro_id = ?");
+        mysqli_stmt_bind_param($stmtCheck, "isi", $usuarioId, $nomeColecao, $bookId);
+        mysqli_stmt_execute($stmtCheck);
+        $jaExiste = mysqli_fetch_assoc(mysqli_stmt_get_result($stmtCheck));
+        mysqli_stmt_close($stmtCheck);
 
-    case 'remove_from_collection': {
-        $bookId = (int) ($payload['bookId'] ?? 0);
-        $collectionId = (int) ($payload['collectionId'] ?? 0);
-        foreach ($state['collections'] as &$col) {
-            if ((int) $col['id'] === $collectionId) {
-                $col['ids'] = array_values(array_filter($col['ids'], fn($bid) => (int) $bid !== $bookId));
-                break;
-            }
-        }
-        unset($col);
-        saveAppState($state);
-        jsonResponse(true, 'Obra removida da coleção.', ['state' => getPublicClientState($state)]);
-    }
+        if (!$jaExiste) {
+            // Remove linha vazia (livro_id NULL) se a coleção acabou de ser criada
+            $stmtLimpa = mysqli_prepare($con, "DELETE FROM colecoes WHERE usuario_id = ? AND nome = ? AND livro_id IS NULL");
+            mysqli_stmt_bind_param($stmtLimpa, "is", $usuarioId, $nomeColecao);
+            mysqli_stmt_execute($stmtLimpa);
+            mysqli_stmt_close($stmtLimpa);
 
-    case 'add_review': {
-        $bookId = (int) ($payload['bookId'] ?? 0);
-        $stars = max(1, min(5, (int) ($payload['stars'] ?? 5)));
-        $text = trim((string) ($payload['text'] ?? ''));
-
-        if ($text === '') {
-            jsonResponse(false, 'Escreva um comentário para avaliar.', [], 400);
+            $stmtIns = mysqli_prepare($con, "INSERT INTO colecoes (usuario_id, livro_id, nome) VALUES (?, ?, ?)");
+            mysqli_stmt_bind_param($stmtIns, "iis", $usuarioId, $bookId, $nomeColecao);
+            mysqli_stmt_execute($stmtIns);
+            mysqli_stmt_close($stmtIns);
         }
 
-        if (!isset($state['reviews'][$bookId]) || !is_array($state['reviews'][$bookId])) {
-            $state['reviews'][$bookId] = [];
+        $novoEstado = getAppState();
+        $msg = $jaExiste ? "Esta obra já está na coleção \"$nomeColecao\"." : "Adicionado à coleção \"$nomeColecao\"!";
+        responderJson(true, $msg, ['state' => getPublicClientState($novoEstado)]);
+
+    // 12. Remover livro de uma coleção
+    case 'remove_from_collection':
+        $bookId = (int) ($dados['bookId'] ?? 0);
+        $colId  = (int) ($dados['collectionId'] ?? 0);
+
+        $stmtNome = mysqli_prepare($con, "SELECT nome FROM colecoes WHERE id = ? AND usuario_id = ? LIMIT 1");
+        mysqli_stmt_bind_param($stmtNome, "ii", $colId, $usuarioId);
+        mysqli_stmt_execute($stmtNome);
+        $linha = mysqli_fetch_assoc(mysqli_stmt_get_result($stmtNome));
+        mysqli_stmt_close($stmtNome);
+
+        if ($linha) {
+            $nome = $linha['nome'];
+            $stmtDel = mysqli_prepare($con, "DELETE FROM colecoes WHERE usuario_id = ? AND nome = ? AND livro_id = ?");
+            mysqli_stmt_bind_param($stmtDel, "isi", $usuarioId, $nome, $bookId);
+            mysqli_stmt_execute($stmtDel);
+            mysqli_stmt_close($stmtDel);
         }
 
-        array_unshift($state['reviews'][$bookId], [
-            'user' => $currentUser['name'] . ' (' . $currentUser['course'] . ')',
-            'stars' => $stars,
-            'text' => $text,
-        ]);
+        $novoEstado = getAppState();
+        responderJson(true, 'Obra removida da coleção.', ['state' => getPublicClientState($novoEstado)]);
 
-        // Recalcula nota média ponderada com a nota base da obra
-        foreach ($state['books'] as &$book) {
-            if ((int) $book['id'] === $bookId) {
-                $list = $state['reviews'][$bookId];
-                $sum = array_sum(array_map(fn($r) => (int) $r['stars'], $list));
-                $book['rating'] = round(($book['rating'] + ($sum / count($list))) / 2, 1);
-                break;
-            }
-        }
-        unset($book);
+    // 13. Adicionar avaliação com estrelas e atualizar nota do livro
+    case 'add_review':
+        $bookId   = (int) ($dados['bookId'] ?? 0);
+        $estrelas = max(1, min(5, (int) ($dados['stars'] ?? 5)));
+        $texto    = trim($dados['text'] ?? '');
 
-        saveAppState($state);
-        jsonResponse(true, 'Avaliação publicada!', ['state' => getPublicClientState($state)]);
-    }
+        if ($texto === '') {
+            responderJson(false, 'Escreva um comentário para avaliar.', [], 400);
+        }
 
-    case 'add_highlight': {
-        $bookId = (int) ($payload['bookId'] ?? 0);
-        $text = trim((string) ($payload['text'] ?? ''));
-        if ($text === '') {
-            jsonResponse(false, 'Selecione um trecho do texto primeiro.', [], 400);
-        }
-        if (!isset($state['highlights'][$bookId]) || !is_array($state['highlights'][$bookId])) {
-            $state['highlights'][$bookId] = [];
-        }
-        if (!in_array($text, $state['highlights'][$bookId], true)) {
-            $state['highlights'][$bookId][] = $text;
-        }
-        saveAppState($state);
-        jsonResponse(true, 'Trecho grifado e salvo!', ['state' => getPublicClientState($state)]);
-    }
+        $stmtIns = mysqli_prepare($con, "INSERT INTO avaliacoes (livro_id, usuario_id, estrelas, comentario) VALUES (?, ?, ?, ?)");
+        mysqli_stmt_bind_param($stmtIns, "iiis", $bookId, $usuarioId, $estrelas, $texto);
+        mysqli_stmt_execute($stmtIns);
+        mysqli_stmt_close($stmtIns);
 
-    case 'submit_support': {
-        $email = trim((string) ($payload['email'] ?? ''));
-        $message = trim((string) ($payload['message'] ?? ''));
-        if ($email === '' || $message === '') {
-            jsonResponse(false, 'Preencha o e-mail institucional e a mensagem.', [], 400);
-        }
-        array_unshift($state['supportTickets'], [
-            'id' => (int) (microtime(true) * 1000),
-            'email' => $email,
-            'message' => $message,
-            'date' => date('d/m/Y H:i'),
-            'status' => 'Enviado',
-        ]);
-        saveAppState($state);
-        jsonResponse(true, 'Chamado enviado para o suporte institucional da Fatec Araraquara!', [
-            'state' => getPublicClientState($state),
-        ]);
-    }
+        // Atualiza a nota média do livro
+        $stmtMedia = mysqli_prepare($con, "SELECT ROUND(AVG(estrelas), 1) AS media FROM avaliacoes WHERE livro_id = ?");
+        mysqli_stmt_bind_param($stmtMedia, "i", $bookId);
+        mysqli_stmt_execute($stmtMedia);
+        $resMedia = mysqli_fetch_assoc(mysqli_stmt_get_result($stmtMedia));
+        mysqli_stmt_close($stmtMedia);
 
-    case 'reset_demo': {
-        $state = resetAppState();
-        jsonResponse(true, 'Dados de demonstração restaurados.', ['state' => getPublicClientState($state)]);
-    }
+        if ($resMedia && $resMedia['media'] !== null) {
+            $novaNota = (float) $resMedia['media'];
+            $stmtUpd = mysqli_prepare($con, "UPDATE livros SET nota = ? WHERE id = ?");
+            mysqli_stmt_bind_param($stmtUpd, "di", $novaNota, $bookId);
+            mysqli_stmt_execute($stmtUpd);
+            mysqli_stmt_close($stmtUpd);
+        }
+
+        $novoEstado = getAppState();
+        responderJson(true, 'Avaliação publicada!', ['state' => getPublicClientState($novoEstado)]);
+
+    // 14. Salvar trecho grifado no leitor
+    case 'add_highlight':
+        $bookId = (int) ($dados['bookId'] ?? 0);
+        $texto  = trim($dados['text'] ?? '');
+        if ($texto === '') {
+            responderJson(false, 'Selecione um trecho do texto primeiro.', [], 400);
+        }
+
+        $stmt = mysqli_prepare($con, "INSERT INTO grifos (livro_id, usuario_id, texto) VALUES (?, ?, ?)");
+        mysqli_stmt_bind_param($stmt, "iis", $bookId, $usuarioId, $texto);
+        mysqli_stmt_execute($stmt);
+        mysqli_stmt_close($stmt);
+
+        $novoEstado = getAppState();
+        responderJson(true, 'Trecho grifado e salvo!', ['state' => getPublicClientState($novoEstado)]);
+
+    // 15. Enviar chamado de suporte
+    case 'submit_support':
+        $email    = trim($dados['email'] ?? '');
+        $mensagem = trim($dados['message'] ?? '');
+        if ($email === '' || $mensagem === '') {
+            responderJson(false, 'Preencha o e-mail e a mensagem.', [], 400);
+        }
+
+        $stmt = mysqli_prepare($con, "INSERT INTO suporte (email, mensagem, status, data_envio) VALUES (?, ?, 'Enviado', NOW())");
+        mysqli_stmt_bind_param($stmt, "ss", $email, $mensagem);
+        mysqli_stmt_execute($stmt);
+        mysqli_stmt_close($stmt);
+
+        $novoEstado = getAppState();
+        responderJson(true, 'Chamado enviado para o suporte institucional!', ['state' => getPublicClientState($novoEstado)]);
 
     default:
-        jsonResponse(false, 'Ação desconhecida.', [], 400);
+        responderJson(false, 'Ação desconhecida.', [], 400);
 }

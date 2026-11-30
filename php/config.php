@@ -1,157 +1,284 @@
 <?php
 /**
- * Configuração central, sessão e helpers do sistema.
+ * Configuração da sessão, helpers simples e montagem do estado vindo do banco.
  */
 
-if (session_status() === PHP_SESSION_NONE && PHP_SAPI !== 'cli') {
-    $savePath = session_save_path();
-    if ($savePath === '' || !is_dir($savePath) || !is_writable($savePath)) {
-        $localSessionsDir = __DIR__ . DIRECTORY_SEPARATOR . 'sessions';
-        if (!is_dir($localSessionsDir)) {
-            @mkdir($localSessionsDir, 0775, true);
+// Inicia a sessão (usa pasta local se a pasta padrão do PHP não tiver permissão)
+if (session_status() === PHP_SESSION_NONE) {
+    $pastaSessao = session_save_path();
+    if (PHP_SAPI === 'cli' || $pastaSessao === '' || !is_writable($pastaSessao)) {
+        $pastaLocal = __DIR__ . '/sessions';
+        if (!is_dir($pastaLocal)) {
+            @mkdir($pastaLocal, 0775, true);
         }
-        if (is_dir($localSessionsDir) && is_writable($localSessionsDir)) {
-            session_save_path($localSessionsDir);
+        if (is_dir($pastaLocal)) {
+            session_save_path($pastaLocal);
         }
     }
     session_start();
-} elseif (session_status() === PHP_SESSION_NONE) {
-    $localSessionsDir = __DIR__ . DIRECTORY_SEPARATOR . 'sessions';
-    if (!is_dir($localSessionsDir)) {
-        @mkdir($localSessionsDir, 0775, true);
-    }
-    if (is_dir($localSessionsDir) && is_writable($localSessionsDir)) {
-        session_save_path($localSessionsDir);
-        session_start();
-    }
 }
 
+mysqli_report(MYSQLI_REPORT_OFF);
+require_once __DIR__ . '/conecta.php';
+if ($con) {
+    mysqli_set_charset($con, 'utf8mb4');
+}
 require_once __DIR__ . '/dados.php';
 
-define('ROOT_PATH', dirname(__DIR__));
-define('UPLOAD_COVERS_DIR', ROOT_PATH . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . 'covers');
-define('UPLOAD_COVERS_WEB', 'uploads/covers/');
+define('PASTA_CAPAS_FISICA', dirname(__DIR__) . '/uploads/covers/');
+define('PASTA_CAPAS_WEB', 'uploads/covers/');
 
-/**
- * Escapa saída HTML para prevenir XSS.
- */
-function e(mixed $value): string
+// Protege textos exibidos no HTML contra XSS
+function e($valor)
 {
-    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+    return htmlspecialchars((string) $valor, ENT_QUOTES, 'UTF-8');
 }
 
-/**
- * Calcula o prefixo relativo correto para a pasta css/ mesmo se uma seção for aberta diretamente.
- */
-function getCssBase(string $currentFile): string
+// Garante que tabelas e colunas extras existam mesmo se o usuário importou a versão antiga do schema.sql
+function prepararBanco($con)
 {
-    $script = $_SERVER['SCRIPT_FILENAME'] ?? '';
-    if ($script !== '' && basename($script) === basename($currentFile)) {
+    mysqli_query($con, "CREATE TABLE IF NOT EXISTS categorias (id INT AUTO_INCREMENT PRIMARY KEY, nome VARCHAR(80) NOT NULL UNIQUE)");
+    mysqli_query($con, "CREATE TABLE IF NOT EXISTS cursos (codigo VARCHAR(10) PRIMARY KEY, nome VARCHAR(120) NOT NULL)");
+    mysqli_query($con, "CREATE TABLE IF NOT EXISTS glossario (id INT AUTO_INCREMENT PRIMARY KEY, termo VARCHAR(60) NOT NULL UNIQUE, definicao TEXT NOT NULL)");
+    mysqli_query($con, "CREATE TABLE IF NOT EXISTS grifos (id INT AUTO_INCREMENT PRIMARY KEY, livro_id INT NOT NULL, usuario_id INT NOT NULL, texto TEXT NOT NULL)");
+
+    // Permite coleções vazias (livro_id nulo)
+    $col = mysqli_query($con, "SHOW COLUMNS FROM colecoes LIKE 'livro_id'");
+    if ($col && ($info = mysqli_fetch_assoc($col)) && $info['Null'] === 'NO') {
+        mysqli_query($con, "ALTER TABLE colecoes MODIFY livro_id INT NULL");
+    }
+
+    // Adiciona data_envio em suporte se ainda não existir
+    $sup = mysqli_query($con, "SHOW COLUMNS FROM suporte LIKE 'data_envio'");
+    if ($sup && mysqli_num_rows($sup) === 0) {
+        mysqli_query($con, "ALTER TABLE suporte ADD COLUMN data_envio DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP");
+    }
+
+    // Adiciona colunas de trechos em livros se ainda não existirem
+    $pt = mysqli_query($con, "SHOW COLUMNS FROM livros LIKE 'trecho_pt'");
+    if ($pt && mysqli_num_rows($pt) === 0) {
+        mysqli_query($con, "ALTER TABLE livros ADD COLUMN trecho_pt TEXT DEFAULT NULL, ADD COLUMN trecho_en TEXT DEFAULT NULL");
+    }
+
+    // Preenche categorias, cursos e glossário caso tenham acabado de ser criados
+    $rCat = mysqli_query($con, "SELECT COUNT(*) AS total FROM categorias");
+    if ($rCat && (int) mysqli_fetch_assoc($rCat)['total'] === 0) {
+        mysqli_query($con, "INSERT IGNORE INTO categorias (nome) SELECT DISTINCT categoria FROM livros WHERE categoria <> ''");
+    }
+
+    $rCur = mysqli_query($con, "SELECT COUNT(*) AS total FROM cursos");
+    if ($rCur && (int) mysqli_fetch_assoc($rCur)['total'] === 0) {
+        mysqli_query($con, "INSERT IGNORE INTO cursos (codigo, nome) VALUES ('ADS','Análise e Desenv. de Sistemas'),('GCO','Gestão Comercial'),('GEM','Gestão Empresarial'),('SEG','Segurança da Informação')");
+    }
+
+    $rGlo = mysqli_query($con, "SELECT COUNT(*) AS total FROM glossario");
+    if ($rGlo && (int) mysqli_fetch_assoc($rGlo)['total'] === 0) {
+        mysqli_query($con, "INSERT IGNORE INTO glossario (termo, definicao) VALUES ('prepared','Instrução SQL pré-compilada que impede ataques de injeção de SQL.'),('normalização','Organização estrutural das tabelas para eliminar redundância de dados.'),('procedural','Estilo de programação baseado em funções e procedimentos sequenciais.'),('integridade','Garantia de consistência e validade das relações entre chaves primárias e estrangeiras.'),('tls','Protocolo criptográfico que protege a comunicação em redes e navegadores (HTTPS).'),('acid','Atomicidade, Consistência, Isolamento e Durabilidade em transações de banco de dados.'),('uml','Linguagem de Modelagem Unificada utilizada para especificar e documentar sistemas.')");
+    }
+}
+
+// Ajusta o caminho da pasta css/ quando um arquivo de php/ é aberto direto
+function getCssBase($arquivoAtual)
+{
+    $executado = $_SERVER['SCRIPT_FILENAME'] ?? '';
+    if ($executado !== '' && basename($executado) === basename($arquivoAtual)) {
         return '../css/';
     }
     return 'css/';
 }
 
-/**
- * Garante que o diretório de capas exista quando necessário.
- */
-function ensureUploadDir(): void
+// Converte uma linha da tabela usuarios para o formato usado no site
+function formatarUsuario($linha)
 {
-    if (!is_dir(UPLOAD_COVERS_DIR)) {
-        mkdir(UPLOAD_COVERS_DIR, 0775, true);
+    $nivelTexto = $linha['nivel'] ?? 'Aluno';
+    $nivel = 1;
+    if ($nivelTexto === 'Bibliotecario') {
+        $nivel = 2;
+    } elseif ($nivelTexto === 'Admin') {
+        $nivel = 3;
     }
+
+    $nome  = $linha['nome'];
+    $ra    = $linha['ra'];
+    $curso = $linha['curso'];
+
+    $etiquetas = [
+        1 => ["$nome (Aluno/Prof.)", "Nível 1 • Aluno(a)", "Leitor", "text-emerald-700", "RA: $ra • Curso: $curso", "RA: $ra • Nível 1 (Aluno)"],
+        2 => ["$nome (Bibliotecário)", "Nível 2 • Bibliotecário", "Acervo", "text-amber-700", "Matrícula: $ra • Gestão Acervo", "$ra • Nível 2 (Bibliotecário)"],
+        3 => ["$nome (Admin)", "Nível 3 • Admin", "Total", "text-red-700", "Matrícula: $ra • Acesso Total", "$ra • Nível 3 (Administrador)"],
+    ];
+    $info = $etiquetas[$nivel];
+
+    return [
+        'id'           => (int) $linha['id'],
+        'role'         => $nivel,
+        'name'         => $nome,
+        'fullName'     => $info[0],
+        'roleLabel'    => $info[1],
+        'levelBadge'   => $info[2],
+        'badgeClass'   => $info[3],
+        'ra'           => $ra,
+        'raDisplay'    => $info[4],
+        'adminMeta'    => $info[5],
+        'course'       => $curso,
+        'email'        => $linha['email'],
+        'avatar'       => strtoupper(substr($nome, 0, 1)),
+        'salt'         => $linha['salt'],
+        'passwordHash' => $linha['senha_hash'],
+    ];
 }
 
-/**
- * Retorna o estado atual salvo em sessão (ou inicializa com os dados seed).
- */
-function getAppState(): array
+// Carrega todo o estado da aplicação direto do MySQL
+function getAppState()
 {
-    if (!isset($_SESSION['biblioteca_state']) || !is_array($_SESSION['biblioteca_state'])) {
-        $_SESSION['biblioteca_state'] = getInitialLibraryData();
+    global $con;
+
+    // Se o MySQL não conectou, devolve estado vazio com a mensagem de erro
+    if (!$con) {
+        return [
+            'dbConnected'    => false,
+            'dbError'        => mysqli_connect_error() ?: 'Não foi possível conectar ao MySQL.',
+            'currentRole'    => 1,
+            'categories'     => [],
+            'courses'        => [],
+            'users'          => [1 => [
+                'id' => 0, 'role' => 1, 'name' => 'Offline', 'fullName' => 'Offline (Sem banco)',
+                'roleLabel' => 'Sem banco', 'levelBadge' => 'Offline', 'badgeClass' => 'text-red-700',
+                'ra' => '', 'raDisplay' => 'MySQL desconectado', 'adminMeta' => 'Sem banco',
+                'course' => 'ADS', 'email' => '', 'avatar' => '!',
+            ]],
+            'allUsers'       => [],
+            'books'          => [],
+            'collections'    => [],
+            'loans'          => [],
+            'reviews'        => [],
+            'highlights'     => [],
+            'glossary'       => [],
+            'supportTickets' => [],
+            'notifications'  => ['Erro ao conectar ao banco de dados.'],
+        ];
     }
-    return $_SESSION['biblioteca_state'];
-}
 
-/**
- * Persiste o estado atualizado na sessão PHP.
- */
-function saveAppState(array $state): void
-{
-    $_SESSION['biblioteca_state'] = $state;
-}
+    $nivelSessao = (int) ($_SESSION['currentRole'] ?? 1);
+    $idSessao    = (int) ($_SESSION['currentUserId'] ?? 0);
 
-/**
- * Restaura os dados iniciais de demonstração.
- */
-function resetAppState(): array
-{
-    $_SESSION['biblioteca_state'] = getInitialLibraryData();
-    return $_SESSION['biblioteca_state'];
-}
+    prepararBanco($con);
 
-/**
- * Retorna os dados do usuário atualmente ativo conforme o nível RBAC.
- */
-function getCurrentUser(array $state): array
-{
-    $role = (int) ($state['currentRole'] ?? 1);
-    return $state['users'][$role] ?? $state['users'][1];
-}
+    $dadosUsuarios = buscarUsuarios($con, $idSessao);
+    $porNivel      = $dadosUsuarios['porNivel'];
+    $todosUsuarios = $dadosUsuarios['todos'];
 
-/**
- * Conta empréstimos/reservas ativos (não devolvidos).
- */
-function countActiveLoans(array $state): int
-{
-    $count = 0;
-    foreach ($state['loans'] as $loan) {
-        if (($loan['status'] ?? '') !== 'Devolvido') {
-            $count++;
+    if (empty($porNivel)) {
+        return [
+            'dbConnected'    => false,
+            'dbError'        => 'Tabela usuarios vazia. Importe o schema.sql no banco biblioteca_fatec.',
+            'currentRole'    => 1,
+            'categories'     => [],
+            'courses'        => [],
+            'users'          => [1 => ['id' => 0, 'role' => 1, 'name' => 'Sem usuário', 'fullName' => 'Sem usuário', 'roleLabel' => 'Importe o schema.sql', 'levelBadge' => 'Vazio', 'badgeClass' => 'text-red-700', 'ra' => '', 'raDisplay' => 'Tabela usuarios vazia', 'adminMeta' => 'Tabela usuarios vazia', 'course' => 'ADS', 'email' => '', 'avatar' => '!']],
+            'allUsers'       => [],
+            'books'          => [],
+            'collections'    => [],
+            'loans'          => [],
+            'reviews'        => [],
+            'highlights'     => [],
+            'glossary'       => [],
+            'supportTickets' => [],
+            'notifications'  => ['Importe o arquivo schema.sql no banco biblioteca_fatec.'],
+        ];
+    }
+
+    if (!isset($porNivel[$nivelSessao])) {
+        $nivelSessao = (int) array_key_first($porNivel);
+    }
+
+    $usuarioAtual = $porNivel[$nivelSessao];
+    $_SESSION['currentRole']   = $nivelSessao;
+    $_SESSION['currentUserId'] = $usuarioAtual['id'];
+
+    $livros = buscarLivros($con);
+
+    // Conta livros do curso do usuário para a notificação
+    $livrosDoCurso = 0;
+    foreach ($livros as $livro) {
+        if ($livro['course'] === $usuarioAtual['course']) {
+            $livrosDoCurso++;
         }
-    }
-    return $count;
-}
-
-/**
- * Verifica senha usando SHA-256 + Salt.
- */
-function verifySaltedPassword(string $password, array $user): bool
-{
-    $salt = (string) ($user['salt'] ?? '');
-    $expected = (string) ($user['passwordHash'] ?? '');
-    if ($salt === '' || $expected === '') {
-        return false;
-    }
-    $calculated = hash('sha256', $salt . $password);
-    return hash_equals($expected, $calculated);
-}
-
-/**
- * Retorna o estado público seguro para o front-end (sem hashes/salts de senha).
- */
-function getPublicClientState(array $state): array
-{
-    $safeUsers = [];
-    foreach ($state['users'] as $roleId => $user) {
-        unset($user['salt'], $user['passwordHash']);
-        $safeUsers[$roleId] = $user;
     }
 
     return [
-        'currentRole' => (int) $state['currentRole'],
-        'currentUser' => $safeUsers[(int) $state['currentRole']] ?? $safeUsers[1],
-        'categories' => array_values($state['categories']),
-        'courses' => $state['courses'],
-        'users' => $safeUsers,
-        'books' => array_values($state['books']),
-        'collections' => array_values($state['collections']),
-        'loans' => array_values($state['loans']),
-        'reviews' => $state['reviews'],
-        'highlights' => $state['highlights'],
-        'glossary' => $state['glossary'],
-        'supportTickets' => array_values($state['supportTickets']),
-        'notifications' => array_values($state['notifications']),
+        'dbConnected'    => true,
+        'dbError'        => null,
+        'currentRole'    => $nivelSessao,
+        'categories'     => buscarCategorias($con),
+        'courses'        => buscarCursos($con),
+        'users'          => $porNivel,
+        'allUsers'       => $todosUsuarios,
+        'books'          => $livros,
+        'collections'    => buscarColecoes($con, $usuarioAtual['id']),
+        'loans'          => buscarEmprestimos($con, $nivelSessao, $usuarioAtual['id']),
+        'reviews'        => buscarAvaliacoes($con),
+        'highlights'     => buscarGrifos($con, $usuarioAtual['id']),
+        'glossary'       => buscarGlossario($con),
+        'supportTickets' => buscarSuporte($con),
+        'notifications'  => [
+            "$livrosDoCurso obra(s) disponíveis para o curso de {$usuarioAtual['course']}.",
+            'Conectado ao banco MySQL (biblioteca_fatec).',
+        ],
+    ];
+}
+
+// Retorna o usuário atualmente selecionado
+function getCurrentUser($state)
+{
+    $role = (int) ($state['currentRole'] ?? 1);
+    return $state['users'][$role] ?? reset($state['users']);
+}
+
+// Conta quantos empréstimos ainda não foram devolvidos
+function countActiveLoans($state)
+{
+    $total = 0;
+    foreach ($state['loans'] as $loan) {
+        if ($loan['status'] !== 'Devolvido') {
+            $total++;
+        }
+    }
+    return $total;
+}
+
+// Verifica a senha usando SHA-256 + Salt
+function verifySaltedPassword($senha, $usuario)
+{
+    $calculado = hash('sha256', ($usuario['salt'] ?? '') . $senha);
+    return hash_equals($usuario['passwordHash'] ?? '', $calculado);
+}
+
+// Remove dados sensíveis (salt e senha) antes de enviar o estado para o JavaScript
+function getPublicClientState($state)
+{
+    $usuariosSeguros = [];
+    foreach ($state['users'] as $roleId => $u) {
+        unset($u['salt'], $u['passwordHash']);
+        $usuariosSeguros[$roleId] = $u;
+    }
+
+    $roleAtual = (int) ($state['currentRole'] ?? 1);
+
+    return [
+        'currentRole'      => $roleAtual,
+        'currentUser'      => $usuariosSeguros[$roleAtual] ?? reset($usuariosSeguros),
+        'categories'       => $state['categories'],
+        'courses'          => $state['courses'],
+        'users'            => $usuariosSeguros,
+        'books'            => $state['books'],
+        'collections'      => $state['collections'],
+        'loans'            => $state['loans'],
+        'reviews'          => $state['reviews'],
+        'highlights'       => $state['highlights'],
+        'glossary'         => $state['glossary'],
+        'supportTickets'   => $state['supportTickets'],
+        'notifications'    => $state['notifications'],
         'activeLoansCount' => countActiveLoans($state),
     ];
 }

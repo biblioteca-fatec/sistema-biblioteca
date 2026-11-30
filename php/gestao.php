@@ -7,7 +7,7 @@ $cssBase = getCssBase(__FILE__);
 $currentRole = (int) ($state['currentRole'] ?? 1);
 $categories = $state['categories'] ?? [];
 $courses = $state['courses'] ?? [];
-$users = $state['users'] ?? [];
+$users = $state['allUsers'] ?? ($state['users'] ?? []);
 ?>
 <link rel="stylesheet" href="<?= e($cssBase) ?>gestao.css">
 
