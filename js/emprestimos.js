@@ -50,7 +50,13 @@ async function reserveBook() {
     renderShelf();
     if (activeTab === 'emprestimos') renderLoans();
     openBookModal(livro.id);
-    showToast(res.message, 'success');
+    const notificacao = res.state && Array.isArray(res.state.notifications)
+      ? res.state.notifications[0]
+      : null;
+    const mensagem = notificacao && notificacao.message
+      ? `${notificacao.title}: ${notificacao.message}`
+      : res.message;
+    showToast(mensagem, 'success');
   } catch (erro) {
     showToast(erro.message, 'error');
   }

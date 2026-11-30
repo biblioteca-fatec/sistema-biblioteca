@@ -197,13 +197,30 @@ function getAppState()
     $_SESSION['currentUserId'] = $usuarioAtual['id'];
 
     $livros = buscarLivros($con);
+    $emprestimos = buscarEmprestimos($con, $nivelSessao, $usuarioAtual['id']);
+    $notificacoes = [];
 
-    // Conta livros do curso do usuário para a notificação
-    $livrosDoCurso = 0;
-    foreach ($livros as $livro) {
-        if ($livro['course'] === $usuarioAtual['course']) {
-            $livrosDoCurso++;
+    foreach ($emprestimos as $emprestimo) {
+        if ($emprestimo['status'] === 'Devolvido') {
+            continue;
         }
+
+        $mensagem = $emprestimo['title'] . ' • devolução até ' . $emprestimo['due'];
+        if ($nivelSessao > 1) {
+            $mensagem .= ' • RA: ' . $emprestimo['ra'];
+        }
+
+        $notificacoes[] = [
+            'title' => $emprestimo['status'] === 'Renovado' ? 'Reserva renovada' : 'Reserva confirmada',
+            'message' => $mensagem,
+        ];
+    }
+
+    if (!$notificacoes) {
+        $notificacoes[] = [
+            'title' => 'Nenhuma reserva ativa',
+            'message' => 'As informações de devolução aparecerão aqui após uma reserva.',
+        ];
     }
 
     return [
@@ -216,15 +233,12 @@ function getAppState()
         'allUsers'       => $todosUsuarios,
         'books'          => $livros,
         'collections'    => buscarColecoes($con, $usuarioAtual['id']),
-        'loans'          => buscarEmprestimos($con, $nivelSessao, $usuarioAtual['id']),
+        'loans'          => $emprestimos,
         'reviews'        => buscarAvaliacoes($con),
         'highlights'     => buscarGrifos($con, $usuarioAtual['id']),
         'glossary'       => buscarGlossario($con),
         'supportTickets' => buscarSuporte($con),
-        'notifications'  => [
-            "$livrosDoCurso obra(s) disponíveis para o curso de {$usuarioAtual['course']}.",
-            'Conectado ao banco MySQL (biblioteca_fatec).',
-        ],
+        'notifications'  => $notificacoes,
     ];
 }
 

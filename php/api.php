@@ -272,7 +272,7 @@ switch ($acao) {
         mysqli_stmt_close($stmtIns);
 
         $novoEstado = getAppState();
-        responderJson(true, 'Reserva realizada! Notificação enviada para ' . $usuarioAtual['email'] . '.', ['state' => getPublicClientState($novoEstado)]);
+        responderJson(true, 'Reserva realizada! Confira a data de devolução nas notificações.', ['state' => getPublicClientState($novoEstado)]);
 
     // 8. Renovar empréstimo (+14 dias)
     case 'renew_loan':

@@ -49,8 +49,8 @@ $publicState = getPublicClientState($state);
   <script id="initial-state" type="application/json"><?= json_encode($publicState, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?></script>
 
   <!-- Módulos JS -->
-  <script src="js/app.js"></script>
-  <script src="js/estantes.js"></script>
+  <script src="js/app.js?v=<?= (int) filemtime(__DIR__ . '/js/app.js') ?>"></script>
+  <script src="js/estantes.js?v=<?= (int) filemtime(__DIR__ . '/js/estantes.js') ?>"></script>
   <script src="js/colecoes.js"></script>
   <script src="js/emprestimos.js"></script>
   <script src="js/suporte.js"></script>

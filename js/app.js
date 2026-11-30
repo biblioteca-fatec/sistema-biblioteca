@@ -87,7 +87,9 @@ function syncUserUI() {
 
   document.getElementById('userDisplayName').textContent = user.name || '';
   document.getElementById('userDisplayRole').textContent = user.roleLabel || '';
-  document.getElementById('userDisplayRA').textContent = user.raDisplay || '';
+  document.getElementById('userDisplayRA').textContent = user.ra || '';
+  document.getElementById('userDisplayCourse').textContent = user.course || '';
+  document.getElementById('userDisplayEmail').textContent = user.email || '';
   document.getElementById('userAvatarLetter').textContent = user.avatar || 'U';
   document.getElementById('supportEmailInput').value = user.email || '';
   document.getElementById('authRaInput').value = user.ra || '';
@@ -100,6 +102,29 @@ function syncUserUI() {
   const ativos = Number(appState.activeLoansCount || 0);
   badge.textContent = ativos;
   badge.classList.toggle('hidden', ativos <= 0);
+
+  renderNotifications();
+}
+
+function renderNotifications() {
+  const list = document.getElementById('notificationsList');
+  const badge = document.getElementById('notificationBadge');
+  const notificacoes = Array.isArray(appState.notifications) ? appState.notifications : [];
+  const ativas = Number(appState.activeLoansCount || 0);
+
+  badge.textContent = ativas;
+  badge.classList.toggle('hidden', ativas <= 0);
+
+  if (notificacoes.length === 0) {
+    list.innerHTML = '<li class="text-stone-500">Nenhuma notificação no momento.</li>';
+    return;
+  }
+
+  list.innerHTML = notificacoes.map(notificacao => {
+    const titulo = typeof notificacao === 'string' ? 'Aviso' : notificacao.title;
+    const mensagem = typeof notificacao === 'string' ? notificacao : notificacao.message;
+    return `<li class="flex items-start gap-2"><span class="text-[#b21e23] font-bold">•</span><span><strong class="text-stone-800 dark:text-stone-100">${escapeHtml(titulo || 'Aviso')}</strong><br>${escapeHtml(mensagem || '')}</span></li>`;
+  }).join('');
 }
 
 // Marca o botão ativo no menu lateral
@@ -149,35 +174,57 @@ async function switchRole(role) {
   }
 }
 
-// Abre/fecha menus suspensos do cabeçalho (Filtros, Notificações, Perfil)
-function togglePopover(id) {
-  const alvo = document.getElementById(id);
-  const estavaFechado = alvo.classList.contains('hidden');
-  closeAllPopovers();
-  if (estavaFechado) {
-    alvo.classList.remove('hidden');
-  }
-}
-
-function closeAllPopovers() {
-  document.querySelectorAll('.header-popover').forEach(el => el.classList.add('hidden'));
+function closeAllPopovers(except = null) {
+  document.querySelectorAll('details[data-popover-root][open]').forEach(popover => {
+    if (popover !== except) {
+      popover.open = false;
+      const trigger = popover.querySelector('summary[aria-controls]');
+      if (trigger) trigger.setAttribute('aria-expanded', 'false');
+    }
+  });
 }
 
 // Inicializa tema claro/escuro e eventos globais ao carregar a página
 document.addEventListener('DOMContentLoaded', () => {
+  const atualizarControleTema = (escuro) => {
+    document.getElementById('themeIcon').textContent = escuro ? '☀️' : '🌙';
+    document.getElementById('themeLabel').textContent = escuro ? 'Modo escuro' : 'Modo claro';
+    document.getElementById('themeToggle').setAttribute('aria-pressed', String(escuro));
+  };
   const escuro = localStorage.getItem('biblioteca_theme') === 'dark';
   document.documentElement.classList.toggle('dark', escuro);
-  document.getElementById('themeIcon').textContent = escuro ? '☀️' : '🌙';
+  atualizarControleTema(escuro);
 
   document.getElementById('themeToggle').addEventListener('click', () => {
     const ativouEscuro = document.documentElement.classList.toggle('dark');
     localStorage.setItem('biblioteca_theme', ativouEscuro ? 'dark' : 'light');
-    document.getElementById('themeIcon').textContent = ativouEscuro ? '☀️' : '🌙';
+    atualizarControleTema(ativouEscuro);
+  });
+
+  document.querySelectorAll('details[data-popover-root]').forEach(popover => {
+    const trigger = popover.querySelector('summary[aria-controls]');
+    popover.addEventListener('toggle', () => {
+      if (trigger) trigger.setAttribute('aria-expanded', String(popover.open));
+      if (popover.open) closeAllPopovers(popover);
+    });
+  });
+
+  document.querySelectorAll('[data-profile-tab]').forEach(button => {
+    button.addEventListener('click', () => {
+      switchTab(button.dataset.profileTab);
+      closeAllPopovers();
+    });
+  });
+
+  document.getElementById('profileLoginBtn').addEventListener('click', () => {
+    closeAllPopovers();
+    openAuthModal();
   });
 
   // Fecha popovers ao clicar fora
   document.addEventListener('click', (e) => {
-    if (!e.target.closest('[data-popover-root]')) closeAllPopovers();
+    const target = e.target instanceof Element ? e.target : null;
+    if (!target || !target.closest('[data-popover-root]')) closeAllPopovers();
   });
 
   // Fecha modais e menus ao apertar ESC
