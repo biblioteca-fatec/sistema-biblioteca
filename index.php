@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/php/config.php';
+require_once __DIR__ . '/php/conecta.php';
 
 $state = getAppState();
 $publicState = getPublicClientState($state);
