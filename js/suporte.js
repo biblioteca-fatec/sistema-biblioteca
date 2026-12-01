@@ -58,7 +58,7 @@ function recommendByTopic(event) {
     const doCurso = livros.filter(b => b.course === curso).slice(0, 3);
     let html = `<p class="font-semibold">Sugestões prontas para o seu curso (${escapeHtml(curso)}):</p>`;
     for (const livro of doCurso) {
-      html += `<button type="button" onclick="openBookModal(${livro.id})" class="block text-left hover:underline">• ${escapeHtml(livro.title)} (★ ${Number(livro.rating).toFixed(1)})</button>`;
+      html += `<a href="obra.php?id=${livro.id}" class="block text-left hover:underline">• ${escapeHtml(livro.title)} (★ ${Number(livro.rating).toFixed(1)})</a>`;
     }
     box.innerHTML = html;
     return;
@@ -76,7 +76,7 @@ function recommendByTopic(event) {
 
   let html = `<p class="font-bold">Obras recomendadas:</p>`;
   for (const livro of encontrados) {
-    html += `<button type="button" onclick="openBookModal(${livro.id})" class="block text-left hover:underline">• ${escapeHtml(livro.title)} (${escapeHtml(livro.category)} • ★ ${Number(livro.rating).toFixed(1)})</button>`;
+    html += `<a href="obra.php?id=${livro.id}" class="block text-left hover:underline">• ${escapeHtml(livro.title)} (${escapeHtml(livro.category)} • ★ ${Number(livro.rating).toFixed(1)})</a>`;
   }
   box.innerHTML = html;
 }

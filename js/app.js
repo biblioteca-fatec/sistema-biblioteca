@@ -11,11 +11,6 @@ let activeCategory = 'TODOS';
 let onlyRecommended = false;
 let onlyTopRated = false;
 let activeTab = 'estantes';
-let selectedBookId = null;
-let isTranslated = false;
-let isPlayingAudio = false;
-let audioSeconds = 220; // 03:40
-let audioTimerId = null;
 let sortState = { key: 'loans', asc: false };
 
 // Evita que textos digitados virem HTML malicioso (proteção XSS)
@@ -25,17 +20,6 @@ function escapeHtml(texto) {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
-}
-
-// Retorna o objeto do livro aberto no modal
-function getSelectedBook() {
-  if (!selectedBookId) return null;
-  for (const livro of appState.books || []) {
-    if (Number(livro.id) === Number(selectedBookId)) {
-      return livro;
-    }
-  }
-  return null;
 }
 
 // Mostra uma mensagem rápida (toast) no canto da tela
@@ -231,7 +215,6 @@ document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       closeAllPopovers();
-      closeBookModal();
       closeAuthModal();
     }
   });

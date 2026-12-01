@@ -40,28 +40,6 @@ function renderLoans() {
   tbody.innerHTML = html;
 }
 
-// Reserva o livro aberto no modal
-async function reserveBook() {
-  const livro = getSelectedBook();
-  if (!livro) return;
-
-  try {
-    const res = await apiRequest('reserve_book', { bookId: livro.id });
-    renderShelf();
-    if (activeTab === 'emprestimos') renderLoans();
-    openBookModal(livro.id);
-    const notificacao = res.state && Array.isArray(res.state.notifications)
-      ? res.state.notifications[0]
-      : null;
-    const mensagem = notificacao && notificacao.message
-      ? `${notificacao.title}: ${notificacao.message}`
-      : res.message;
-    showToast(mensagem, 'success');
-  } catch (erro) {
-    showToast(erro.message, 'error');
-  }
-}
-
 // Renova um empréstimo por +14 dias
 async function renewLoan(loanId) {
   try {

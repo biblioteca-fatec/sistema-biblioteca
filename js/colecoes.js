@@ -24,7 +24,7 @@ function renderCollections() {
           <li class="flex items-center justify-between gap-2">
             <span class="truncate">• ${escapeHtml(b.title)}</span>
             <div class="flex items-center gap-2 shrink-0">
-              <button type="button" onclick="openBookModal(${b.id})" class="font-bold text-[#4a3723] dark:text-amber-400 hover:underline">Abrir</button>
+              <a href="obra.php?id=${b.id}" class="font-bold text-[#4a3723] dark:text-amber-400 hover:underline">Abrir</a>
               <button type="button" onclick="removeFromCollection(${col.id}, ${b.id})" class="text-stone-400 hover:text-red-600 font-bold">✕</button>
             </div>
           </li>`;
@@ -60,21 +60,6 @@ async function createCollection(event) {
     const res = await apiRequest('create_collection', { name: nome });
     input.value = '';
     renderCollections();
-    showToast(res.message, 'success');
-  } catch (erro) {
-    showToast(erro.message, 'error');
-  }
-}
-
-// Salva o livro aberto na primeira coleção do usuário
-async function saveToCollection() {
-  const livro = getSelectedBook();
-  if (!livro) return;
-
-  const colId = (appState.collections && appState.collections[0]) ? appState.collections[0].id : 0;
-  try {
-    const res = await apiRequest('add_to_collection', { bookId: livro.id, collectionId: colId });
-    if (activeTab === 'colecoes') renderCollections();
     showToast(res.message, 'success');
   } catch (erro) {
     showToast(erro.message, 'error');

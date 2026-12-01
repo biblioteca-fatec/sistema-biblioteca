@@ -51,10 +51,10 @@ $publicState = getPublicClientState($state);
   <!-- Módulos JS -->
   <script src="js/app.js?v=<?= (int) filemtime(__DIR__ . '/js/app.js') ?>"></script>
   <script src="js/estantes.js?v=<?= (int) filemtime(__DIR__ . '/js/estantes.js') ?>"></script>
-  <script src="js/colecoes.js"></script>
-  <script src="js/emprestimos.js"></script>
-  <script src="js/suporte.js"></script>
-  <script src="js/gestao.js"></script>
-  <script src="js/modais.js"></script>
+  <script src="js/colecoes.js?v=<?= (int) filemtime(__DIR__ . '/js/colecoes.js') ?>"></script>
+  <script src="js/emprestimos.js?v=<?= (int) filemtime(__DIR__ . '/js/emprestimos.js') ?>"></script>
+  <script src="js/suporte.js?v=<?= (int) filemtime(__DIR__ . '/js/suporte.js') ?>"></script>
+  <script src="js/gestao.js?v=<?= (int) filemtime(__DIR__ . '/js/gestao.js') ?>"></script>
+  <script src="js/modais.js?v=<?= (int) filemtime(__DIR__ . '/js/modais.js') ?>"></script>
 </body>
 </html>

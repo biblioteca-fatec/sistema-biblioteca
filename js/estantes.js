@@ -37,12 +37,12 @@ function criarCardLivroHtml(livro, largura, altura) {
   // Se o livro tiver imagem de capa, exibe apenas a capa sem letras por cima
   if (livro.cover) {
     return `
-      <div onclick="openBookModal(${livro.id})" title="${escapeHtml(livro.title)}"
+      <a href="obra.php?id=${livro.id}" title="${escapeHtml(livro.title)}"
         style="width: ${largura}px; height: ${altura}px;"
-        class="book-item shrink-0 cursor-pointer rounded-lg relative overflow-hidden ${escapeHtml(livro.bg)}">
+        class="book-item block shrink-0 cursor-pointer rounded-lg relative overflow-hidden ${escapeHtml(livro.bg)}">
         <img src="${escapeHtml(livro.cover)}" alt="${escapeHtml(livro.title)}" class="w-full h-full object-cover" />
         <div class="absolute inset-0 book-spine-gloss pointer-events-none"></div>
-      </div>`;
+      </a>`;
   }
 
   // Caso não tenha capa, mostra o card colorido com título, autor e nota
@@ -50,7 +50,7 @@ function criarCardLivroHtml(livro, largura, altura) {
   const corBolinha = disponivel ? 'bg-emerald-400' : 'bg-amber-300';
 
   return `
-    <div onclick="openBookModal(${livro.id})" style="width: ${largura}px; height: ${altura}px;"
+    <a href="obra.php?id=${livro.id}" style="width: ${largura}px; height: ${altura}px;"
       class="book-item shrink-0 cursor-pointer rounded-lg relative overflow-hidden flex flex-col justify-between p-3 text-white ${escapeHtml(livro.bg)}">
       <div class="absolute inset-0 book-spine-gloss pointer-events-none"></div>
       <div class="relative z-10 flex items-center justify-between">
@@ -65,7 +65,7 @@ function criarCardLivroHtml(livro, largura, altura) {
         <span class="text-amber-300">★ ${Number(livro.rating).toFixed(1)}</span>
         <span class="opacity-90">${escapeHtml(livro.format)}</span>
       </div>
-    </div>`;
+    </a>`;
 }
 
 // Desenha todas as prateleiras na tela
