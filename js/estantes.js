@@ -170,4 +170,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const zoomEl = document.getElementById('zoomRange');
   if (searchEl) searchEl.addEventListener('input', renderShelf);
   if (zoomEl) zoomEl.addEventListener('input', renderShelf);
+
+
+  
 });

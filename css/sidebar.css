@@ -64,3 +64,26 @@
   align-items: center;
   justify-content: center;
 }
+/* Botão selecionado */
+.side-nav-btn.is-active {
+    background-color: #A52A32 !important;
+    color: #ffffff !important;
+    border-radius: 12px;
+    box-shadow: 0 4px 10px rgba(165, 42, 50, 0.20);
+}
+
+/* Ícone e texto brancos quando selecionado */
+.side-nav-btn.is-active svg,
+.side-nav-btn.is-active span {
+    color: #ffffff !important;
+    stroke: #ffffff;
+}
+
+/* Efeito ao passar o mouse */
+.side-nav-btn:hover {
+    background-color: #f2e5e3;
+}
+
+.side-nav-btn.is-active:hover {
+    background-color: #86212a !important;
+}

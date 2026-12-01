@@ -16,14 +16,28 @@ $notifications = $state['notifications'] ?? [];
 <header class="library-header w-full bg-[#fbf8f2] dark:bg-[#1b1815] border-b border-[#e5dccb] dark:border-stone-800 px-4 md:px-6 pt-3.5 pb-3">
   <!-- Linha 1: Título, Busca, Filtros, Zoom, Ícones e Perfil -->
   <div class="flex flex-wrap items-center justify-between gap-3">
-    <div>
-      <div class="flex items-center gap-2.5 flex-wrap">
-        <h1 class="text-xl md:text-2xl font-extrabold tracking-tight text-[#2c251e] dark:text-white">
-          Biblioteca Digital <span class="text-[#9e1b1e]">
+   <!-- LOGO E TÍTULO DA BIBLIOTECA -->
+<div class="flex items-center gap-3 flex-shrink-0">
+
+    <!-- ÍCONE DO LIVRO -->
+    <img
+        src="/assets/img/icone_livro.png"
+      
+        class="w-14 h-14 object-contain"
+    >
+
+    <!-- TÍTULO -->
+    <div class="flex flex-col">
+        <h1 class="text-xl md:text-2xl font-extrabold tracking-tight text-[#B20000] dark:text-white leading-tight">
+            Biblioteca Digital
         </h1>
-      </div>
-     
+
+        <span class="text-sm md:text-base font-semibold text-[#33251f] dark:text-stone-200">
+            Fatec Araraquara
+        </span>
     </div>
+
+</div>
 
     <!-- Controles à direita -->
     <div class="flex flex-wrap items-center gap-2">
@@ -67,10 +81,11 @@ $notifications = $state['notifications'] ?? [];
       </div>
 
       <!-- Controle de Zoom -->
-      <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-white dark:bg-stone-800 border border-[#dfd5c3] dark:border-stone-700 text-xs">
-        <span class="font-semibold text-stone-600 dark:text-stone-300">🔍 Zoom</span>
-        <input id="zoomRange" type="range" min="0.85" max="1.35" step="0.05" value="1" class="w-20 accent-[#1b7a78] cursor-pointer" />
-      </div>
+<div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-white dark:bg-stone-800 border border-[#dfd5c3] dark:border-stone-700 text-xs">
+  <span class="font-semibold text-stone-600 dark:text-stone-300">🔍 Zoom</span>
+  <input id="zoomRange" type="range" min="0.85" max="1.35" step="0.05" value="1"
+    class="w-20 accent-[#B20000] cursor-pointer" />
+</div>
 
       <!-- Botão Tema Claro/Escuro -->
       <button type="button" id="themeToggle" title="Alternar Modo Claro/Escuro"
@@ -133,15 +148,4 @@ $notifications = $state['notifications'] ?? [];
     </div>
   </div>
 
-  <!-- Linha 2: Pílulas de Categorias -->
-  <div class="category-pills-row flex items-center gap-2 overflow-x-auto pt-3 mt-3 border-t border-[#ece3d3] dark:border-stone-800">
-    <button type="button" onclick="setShelfCategory('TODOS')" data-cat="TODOS" class="cat-pill is-active px-4 py-1.5 rounded-full text-xs font-bold bg-[#4a3723] text-white whitespace-nowrap shadow-sm transition">
-      Todos
-    </button>
-    <?php foreach ($categories as $cat): ?>
-      <button type="button" onclick="setShelfCategory('<?= e($cat) ?>')" data-cat="<?= e($cat) ?>" class="cat-pill px-4 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 border border-[#e3d9c6] dark:border-stone-700 hover:bg-[#f2e9d8] dark:hover:bg-stone-700 whitespace-nowrap transition">
-        <?= e($cat) ?>
-      </button>
-    <?php endforeach; ?>
-  </div>
-</header>
+
