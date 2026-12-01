@@ -1,8 +1,10 @@
 <?php
 require_once __DIR__ . '/php/config.php';
 
-// Quem já está autenticado vai direto para o sistema
-if (!empty($_SESSION['currentUserId'])) {
+$state = getAppState();
+
+// Só redireciona para o sistema se o banco conectou e a sessão foi validada
+if (!empty($state['authenticated'])) {
     header('Location: index.php');
     exit;
 }
@@ -42,6 +44,12 @@ $cursos = $con ? buscarCursos($con) : [];
       </div>
 
       <!-- VISÃO 1: LOGIN (aluno ou funcionário) -->
+      <?php if (empty($state['dbConnected']) && !empty($state['dbError'])): ?>
+        <div class="mt-5 px-3.5 py-2.5 rounded-xl bg-red-100 border border-red-300 text-red-900 text-xs">
+          <strong>⚠️ Banco de dados desconectado:</strong> <?= e($state['dbError']) ?> (verifique se o MySQL do XAMPP está ativo).
+        </div>
+      <?php endif; ?>
+
       <section id="viewLogin">
         <div role="tablist" aria-label="Tipo de acesso" class="mt-7 grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#efe7d8] dark:bg-stone-800 text-xs font-bold">
           <button type="button" role="tab" id="tab-aluno" data-tipo="aluno" aria-selected="true" aria-controls="loginForm"
