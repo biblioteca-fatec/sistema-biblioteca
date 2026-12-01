@@ -1,0 +1,45 @@
+/* Estilos específicos da tela login.php */
+
+.login-card {
+  animation: loginPopIn 0.2s ease-out;
+}
+
+@keyframes loginPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.login-tab {
+  color: #57534e;
+}
+
+.dark .login-tab {
+  color: #a8a29e;
+}
+
+.login-tab.is-active {
+  background-color: #4a3723;
+  color: #ffffff;
+}
+
+.login-tab:focus-visible {
+  outline: 2px solid #6d4c2f;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-card {
+    animation: none;
+  }
+}
+
+.login-input:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px #6d4c2f;
+}

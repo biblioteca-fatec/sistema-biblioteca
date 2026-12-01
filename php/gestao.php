@@ -7,19 +7,18 @@ $cssBase = getCssBase(__FILE__);
 $currentRole = (int) ($state['currentRole'] ?? 1);
 $categories = $state['categories'] ?? [];
 $courses = $state['courses'] ?? [];
-$users = $state['allUsers'] ?? ($state['users'] ?? []);
 ?>
 <link rel="stylesheet" href="<?= e($cssBase) ?>gestao.css">
 
-<!-- ABA 5: GESTÃO (NÍVEL 2 BIBLIOTECÁRIO E NÍVEL 3 ADMIN) -->
+<!-- ABA: GESTÃO DE LIVROS / ACERVO (NÍVEL 2 BIBLIOTECÁRIO E NÍVEL 3 ADMIN) -->
 <section id="tab-gestao" class="gestao-section hidden space-y-4">
   <div class="bg-[#fbf8f2] dark:bg-[#1b1815] p-5 rounded-2xl border border-[#e5dccb] dark:border-stone-800">
     <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
       <h2 class="text-lg font-bold">📚 Cadastro &amp; Edição de Obras (CRUD + Upload/Remoção de Capa)</h2>
       <span id="formEditIndicator" class="hidden px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900">Editando obra existente</span>
     </div>
-    <p class="text-xs text-stone-500 dark:text-stone-400 mb-4">Requisito técnico: entrada via interface de cadastro com gerenciamento de imagens no servidor PHP.</p>
-
+    <br></br>
+  
     <form id="bookCrudForm" onsubmit="saveBookForm(event)" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
       <input type="hidden" id="formBookId" />
       <div>
@@ -90,20 +89,6 @@ $users = $state['allUsers'] ?? ($state['users'] ?? []);
         </thead>
         <tbody id="reportTableBody" class="divide-y divide-stone-200 dark:divide-stone-800"></tbody>
       </table>
-    </div>
-  </div>
-
-  <!-- Painel Exclusivo Nível 3 (Admin) -->
-  <div id="adminLevel3Box" class="<?= $currentRole === 3 ? '' : 'hidden ' ?>bg-[#fbf8f2] dark:bg-[#1b1815] p-5 rounded-2xl border-2 border-[#b21e23]/40">
-    <h2 class="text-lg font-bold text-[#b21e23] mb-2">🛡️ Administração de Usuários (Exclusivo Nível 3)</h2>
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-      <?php foreach ($users as $u): ?>
-        <div class="p-3 rounded-xl bg-white dark:bg-stone-900 border border-[#e5dccb] dark:border-stone-700">
-          <p class="font-bold"><?= e($u['name']) ?></p>
-          <p class="text-stone-500 dark:text-stone-400"><?= e($u['adminMeta']) ?></p>
-          <p class="text-[11px] text-stone-400 mt-1"><?= e($u['email']) ?></p>
-        </div>
-      <?php endforeach; ?>
     </div>
   </div>
 </section>

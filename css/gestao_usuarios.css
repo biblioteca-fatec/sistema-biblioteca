@@ -1,0 +1,26 @@
+/* Estilos específicos da seção gestao_usuarios.php */
+
+.usuarios-section .usuarios-table thead th:hover {
+  text-decoration: underline;
+}
+
+.usuarios-section .usuarios-table tbody tr:hover {
+  background-color: rgba(239, 231, 216, 0.4);
+}
+
+.dark .usuarios-section .usuarios-table tbody tr:hover {
+  background-color: rgba(41, 37, 36, 0.45);
+}
+
+.usuarios-section summary {
+  list-style: none;
+}
+
+.usuarios-section summary::-webkit-details-marker {
+  display: none;
+}
+
+.usuarios-section .pager-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

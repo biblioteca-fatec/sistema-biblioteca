@@ -68,6 +68,11 @@ async function apiRequest(action, payload = {}) {
   const resposta = await fetch('php/api.php', opcoes);
   const dados = await resposta.json();
 
+  // Sessão expirada ou inexistente: volta para a tela de login
+  if (resposta.status === 401 && dados.redirect) {
+    window.location.href = dados.redirect;
+  }
+
   if (!resposta.ok || !dados.ok) {
     throw new Error(dados.message || 'Erro ao processar solicitação.');
   }
@@ -92,11 +97,10 @@ function syncUserUI() {
   document.getElementById('userDisplayEmail').textContent = user.email || '';
   document.getElementById('userAvatarLetter').textContent = user.avatar || 'U';
   document.getElementById('supportEmailInput').value = user.email || '';
-  document.getElementById('authRaInput').value = user.ra || '';
 
-  // Só Nível 2 e 3 veem a aba Gestão; só Nível 3 vê o painel Admin
+  // Só Nível 2 e 3 veem a aba Acervo; só Nível 3 vê a aba Usuários
   document.getElementById('side-gestao').classList.toggle('hidden', role < 2);
-  document.getElementById('adminLevel3Box').classList.toggle('hidden', role !== 3);
+  document.getElementById('side-usuarios').classList.toggle('hidden', role !== 3);
 
   const badge = document.getElementById('loanBadgeCount');
   const ativos = Number(appState.activeLoansCount || 0);
@@ -137,7 +141,7 @@ function setActiveSidebarBtn(idBotao) {
 // Troca entre as abas principais (Estantes, Coleções, Empréstimos, Suporte, Gestão)
 function switchTab(aba, manterFiltro = false) {
   activeTab = aba;
-  const abas = ['estantes', 'colecoes', 'emprestimos', 'suporte', 'gestao'];
+  const abas = ['estantes', 'colecoes', 'emprestimos', 'suporte', 'gestao', 'usuarios', 'perfil'];
 
   for (const id of abas) {
     document.getElementById('tab-' + id).classList.add('hidden');
@@ -151,24 +155,19 @@ function switchTab(aba, manterFiltro = false) {
   if (aba === 'colecoes') renderCollections();
   if (aba === 'emprestimos') renderLoans();
   if (aba === 'gestao') renderReportTable();
+  if (aba === 'usuarios') carregarUsuarios();
+  if (aba === 'perfil') renderProfile();
   if (aba === 'suporte') {
     renderSupportTickets();
     recommendByTopic();
   }
 }
 
-// Troca o perfil de usuário (Nível 1, 2 ou 3) no backend PHP
-async function switchRole(role) {
-  closeAllPopovers();
+// Encerra a sessão no servidor e volta para a tela de login
+async function logout() {
   try {
-    await apiRequest('switch_role', { role });
-    if (Number(role) === 1 && activeTab === 'gestao') {
-      switchTab('estantes');
-    } else if (activeTab === 'gestao') {
-      renderReportTable();
-    }
-    renderShelf();
-    showToast('Perfil alterado para ' + appState.currentUser.name + '.', 'success');
+    const res = await apiRequest('logout');
+    window.location.href = res.redirect || 'login.php';
   } catch (erro) {
     showToast(erro.message, 'error');
   }
@@ -216,9 +215,9 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  document.getElementById('profileLoginBtn').addEventListener('click', () => {
+  document.getElementById('logoutBtn').addEventListener('click', () => {
     closeAllPopovers();
-    openAuthModal();
+    logout();
   });
 
   // Fecha popovers ao clicar fora
@@ -232,7 +231,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (e.key === 'Escape') {
       closeAllPopovers();
       closeBookModal();
-      closeAuthModal();
     }
   });
 
