@@ -3,6 +3,13 @@ require_once __DIR__ . '/php/config.php';
 require_once __DIR__ . '/php/conecta.php';
 
 $state = getAppState();
+
+// Sem sessão autenticada: manda para a tela de login
+if (empty($state['authenticated'])) {
+    header('Location: login.php');
+    exit;
+}
+
 $publicState = getPublicClientState($state);
 ?>
 <!DOCTYPE html>
@@ -39,6 +46,8 @@ $publicState = getPublicClientState($state);
         <?php require __DIR__ . '/php/emprestimos.php'; ?>
         <?php require __DIR__ . '/php/suporte.php'; ?>
         <?php require __DIR__ . '/php/gestao.php'; ?>
+        <?php require __DIR__ . '/php/gestao_usuarios.php'; ?>
+        <?php require __DIR__ . '/php/perfil.php'; ?>
       </main>
     </div>
   </div>
@@ -48,13 +57,15 @@ $publicState = getPublicClientState($state);
   <!-- Estado inicial serializado pelo PHP -->
   <script id="initial-state" type="application/json"><?= json_encode($publicState, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?></script>
 
-  <!-- Módulos JS -->
+  <!-- Módulos JS (?v= evita usar versão antiga em cache do navegador) -->
   <script src="js/app.js?v=<?= (int) filemtime(__DIR__ . '/js/app.js') ?>"></script>
   <script src="js/estantes.js?v=<?= (int) filemtime(__DIR__ . '/js/estantes.js') ?>"></script>
   <script src="js/colecoes.js?v=<?= (int) filemtime(__DIR__ . '/js/colecoes.js') ?>"></script>
   <script src="js/emprestimos.js?v=<?= (int) filemtime(__DIR__ . '/js/emprestimos.js') ?>"></script>
   <script src="js/suporte.js?v=<?= (int) filemtime(__DIR__ . '/js/suporte.js') ?>"></script>
   <script src="js/gestao.js?v=<?= (int) filemtime(__DIR__ . '/js/gestao.js') ?>"></script>
+  <script src="js/gestao_usuarios.js?v=<?= (int) filemtime(__DIR__ . '/js/gestao_usuarios.js') ?>"></script>
+  <script src="js/perfil.js?v=<?= (int) filemtime(__DIR__ . '/js/perfil.js') ?>"></script>
   <script src="js/modais.js?v=<?= (int) filemtime(__DIR__ . '/js/modais.js') ?>"></script>
 </body>
 </html>

@@ -15,6 +15,8 @@ if (session_status() === PHP_SESSION_NONE) {
             session_save_path($pastaLocal);
         }
     }
+    // Cookie de sessão inacessível ao JavaScript e protegido contra CSRF simples
+    session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax']);
     session_start();
 }
 
@@ -188,13 +190,22 @@ function getAppState()
         ];
     }
 
-    if (!isset($porNivel[$nivelSessao])) {
-        $nivelSessao = (int) array_key_first($porNivel);
+    // O usuário vem SOMENTE da sessão autenticada (nada de "primeiro usuário" por padrão)
+    $usuarioAtual = null;
+    foreach ($todosUsuarios as $candidato) {
+        if ($idSessao > 0 && $candidato['id'] === $idSessao) {
+            $usuarioAtual = $candidato;
+            break;
+        }
     }
 
-    $usuarioAtual = $porNivel[$nivelSessao];
-    $_SESSION['currentRole']   = $nivelSessao;
-    $_SESSION['currentUserId'] = $usuarioAtual['id'];
+    if ($usuarioAtual === null) {
+        unset($_SESSION['currentUserId'], $_SESSION['currentRole']);
+        return ['dbConnected' => true, 'dbError' => null, 'authenticated' => false];
+    }
+
+    $nivelSessao = $usuarioAtual['role'];
+    $_SESSION['currentRole'] = $nivelSessao;
 
     $livros = buscarLivros($con);
     $emprestimos = buscarEmprestimos($con, $nivelSessao, $usuarioAtual['id']);
@@ -226,11 +237,13 @@ function getAppState()
     return [
         'dbConnected'    => true,
         'dbError'        => null,
+        'authenticated'  => true,
         'currentRole'    => $nivelSessao,
         'categories'     => buscarCategorias($con),
         'courses'        => buscarCursos($con),
-        'users'          => $porNivel,
-        'allUsers'       => $todosUsuarios,
+        // Só o usuário logado vai para o estado; a lista completa fica restrita ao Admin
+        'users'          => [$nivelSessao => $usuarioAtual],
+        'allUsers'       => $nivelSessao === 3 ? $todosUsuarios : [$usuarioAtual],
         'books'          => $livros,
         'collections'    => buscarColecoes($con, $usuarioAtual['id']),
         'loans'          => $emprestimos,

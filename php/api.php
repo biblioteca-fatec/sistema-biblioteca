@@ -4,6 +4,7 @@
  */
 
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/usuarios.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -38,6 +39,14 @@ if (!$estado['dbConnected']) {
 $dados = !empty($_POST) ? $_POST : (json_decode(file_get_contents('php://input'), true) ?: []);
 $acao  = $dados['action'] ?? ($_GET['action'] ?? '');
 
+// Somente estas ações funcionam sem estar autenticado
+$acoesPublicas = ['login', 'logout', 'recover_password', 'register_student'];
+$autenticado   = !empty($estado['authenticated']);
+
+if (!$autenticado && !in_array($acao, $acoesPublicas, true)) {
+    responderJson(false, 'Sessão expirada. Faça login novamente.', ['redirect' => 'login.php'], 401);
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && $acao === 'state') {
     responderJson(true, '', ['state' => getPublicClientState($estado)]);
 }
@@ -46,68 +55,86 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     responderJson(false, 'Método HTTP não permitido.', [], 405);
 }
 
-$nivelAtual   = (int) $estado['currentRole'];
-$usuarioAtual = getCurrentUser($estado);
-$usuarioId    = (int) $usuarioAtual['id'];
+$nivelAtual   = (int) ($estado['currentRole'] ?? 0);
+$usuarioAtual = $autenticado ? getCurrentUser($estado) : [];
+$usuarioId    = (int) ($usuarioAtual['id'] ?? 0);
 
 switch ($acao) {
 
-    // 1. Trocar perfil rápido (Nível 1, 2 ou 3)
-    case 'switch_role':
-        $role = (int) ($dados['role'] ?? 1);
-        if (!isset($estado['users'][$role])) {
-            responderJson(false, 'Nível de acesso inválido.', [], 400);
-        }
-        $_SESSION['currentRole']   = $role;
-        $_SESSION['currentUserId'] = $estado['users'][$role]['id'];
-        $novoEstado = getAppState();
-        responderJson(true, 'Perfil alterado com sucesso.', ['state' => getPublicClientState($novoEstado)]);
-
-    // 2. Login com RA e senha (SHA-256 + Salt)
+    // 1. Login separado por tipo de acesso: aluno ou funcionário
     case 'login':
+        $tipo  = $dados['tipo'] ?? '';
         $ra    = trim($dados['ra'] ?? '');
         $senha = $dados['password'] ?? '';
 
+        if (!in_array($tipo, ['aluno', 'funcionario'], true)) {
+            responderJson(false, 'Tipo de acesso inválido.', [], 400);
+        }
         if ($ra === '' || $senha === '') {
             responderJson(false, 'Informe o RA/Matrícula e a senha.', [], 400);
         }
 
-        $stmt = mysqli_prepare($con, "SELECT * FROM usuarios WHERE LOWER(ra) = LOWER(?) LIMIT 1");
+        // Proteção simples contra força bruta: 5 erros bloqueiam a sessão por 60 segundos
+        $agora = time();
+        if (($_SESSION['login_bloqueado_ate'] ?? 0) > $agora) {
+            $restante = $_SESSION['login_bloqueado_ate'] - $agora;
+            responderJson(false, "Muitas tentativas. Aguarde $restante segundo(s) e tente novamente.", [], 429);
+        }
+
+        // A única diferença entre os dois acessos é ONDE o RA é procurado na tabela.
+        // Os dois SQLs são fixos; o dado digitado entra apenas pelo parâmetro (?).
+        if ($tipo === 'aluno') {
+            $sql = "SELECT * FROM usuarios WHERE LOWER(ra) = LOWER(?) AND nivel = 'Aluno' LIMIT 1";
+        } else {
+            $sql = "SELECT * FROM usuarios WHERE LOWER(ra) = LOWER(?) AND nivel IN ('Bibliotecario', 'Admin') LIMIT 1";
+        }
+
+        $stmt = mysqli_prepare($con, $sql);
+        if (!$stmt) {
+            responderJson(false, 'Não foi possível processar o login agora.', [], 500);
+        }
         mysqli_stmt_bind_param($stmt, "s", $ra);
         mysqli_stmt_execute($stmt);
         $linha = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
         mysqli_stmt_close($stmt);
 
-        if (!$linha) {
+        $usuario = $linha ? formatarUsuario($linha) : null;
+        if ($usuario) {
+            $senhaOk = verifySaltedPassword($senha, $usuario);
+        } else {
+            hash('sha256', 'salt_falso' . $senha); // gasta o mesmo tempo quando o RA não existe
+            $senhaOk = false;
+        }
+
+        if (!$senhaOk) {
+            $_SESSION['login_falhas'] = ($_SESSION['login_falhas'] ?? 0) + 1;
+            if ($_SESSION['login_falhas'] >= 5) {
+                $_SESSION['login_bloqueado_ate'] = $agora + 60;
+                $_SESSION['login_falhas'] = 0;
+            }
+            // Mesma mensagem para RA inexistente, senha errada ou tipo de acesso errado
             responderJson(false, 'RA/Matrícula ou senha inválidos.', [], 401);
         }
 
-        $usuario = formatarUsuario($linha);
-        if (!verifySaltedPassword($senha, $usuario)) {
-            responderJson(false, 'RA/Matrícula ou senha inválidos.', [], 401);
-        }
-
+        session_regenerate_id(true);
+        unset($_SESSION['login_falhas'], $_SESSION['login_bloqueado_ate']);
         $_SESSION['currentRole']   = $usuario['role'];
         $_SESSION['currentUserId'] = $usuario['id'];
-        $novoEstado = getAppState();
-        responderJson(true, 'Sessão autenticada como ' . $usuario['name'] . '!', ['state' => getPublicClientState($novoEstado)]);
+        responderJson(true, 'Bem-vindo(a), ' . $usuario['name'] . '!', ['redirect' => 'index.php']);
 
-    // 3. Recuperar senha (busca o e-mail pelo RA)
-    case 'recover_password':
-        $ra = trim($dados['ra'] ?? '');
-        $emailDestino = $usuarioAtual['email'];
-
-        if ($ra !== '') {
-            $stmt = mysqli_prepare($con, "SELECT email FROM usuarios WHERE LOWER(ra) = LOWER(?) LIMIT 1");
-            mysqli_stmt_bind_param($stmt, "s", $ra);
-            mysqli_stmt_execute($stmt);
-            $linha = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
-            mysqli_stmt_close($stmt);
-            if ($linha) {
-                $emailDestino = $linha['email'];
-            }
+    // 2. Logout: destrói a sessão inteira
+    case 'logout':
+        $_SESSION = [];
+        if (ini_get('session.use_cookies')) {
+            $p = session_get_cookie_params();
+            setcookie(session_name(), '', time() - 42000, $p['path'], $p['domain'], $p['secure'], $p['httponly']);
         }
-        responderJson(true, 'E-mail de redefinição enviado para ' . $emailDestino . '.');
+        session_destroy();
+        responderJson(true, 'Sessão encerrada.', ['redirect' => 'login.php']);
+
+    // 3. Recuperar senha (resposta igual exista ou não o RA, para não revelar e-mails)
+    case 'recover_password':
+        responderJson(true, 'Se o RA/Matrícula estiver cadastrado, enviaremos as instruções ao e-mail institucional.');
 
     // 4. Cadastrar ou editar livro (Nível 2 e 3)
     case 'save_book':
@@ -456,6 +483,46 @@ switch ($acao) {
 
         $novoEstado = getAppState();
         responderJson(true, 'Chamado enviado para o suporte institucional!', ['state' => getPublicClientState($novoEstado)]);
+
+    // 16. Auto-cadastro: cria SEMPRE um Aluno (o nível nunca vem do navegador)
+    case 'register_student':
+        $r = cadastrarUsuario($con, 'Aluno', $dados);
+        responderJson($r['ok'], $r['msg'], [], $r['ok'] ? 200 : $r['status']);
+
+    // 17. Cadastro feito pelo Admin: aluno, funcionário (Bibliotecário) ou outro Admin
+    case 'create_user':
+        if ($nivelAtual < 3) {
+            responderJson(false, 'Somente o administrador pode cadastrar usuários.', [], 403);
+        }
+        $nivelNovo = $dados['nivel'] ?? '';
+        if (!in_array($nivelNovo, ['Aluno', 'Bibliotecario', 'Admin'], true)) {
+            responderJson(false, 'Nível de acesso inválido.', [], 400);
+        }
+        $r = cadastrarUsuario($con, $nivelNovo, $dados);
+        responderJson($r['ok'], $r['msg'], [], $r['ok'] ? 200 : $r['status']);
+
+    // 18. Listar usuários com filtros, ordenação e paginação (somente Admin; sem salt/hash)
+    case 'list_users':
+        if ($nivelAtual < 3) {
+            responderJson(false, 'Somente o administrador pode ver os usuários.', [], 403);
+        }
+        responderJson(true, '', listarUsuariosFiltrados($con, $dados));
+
+    // 19. Excluir aluno ou funcionário (somente Admin)
+    case 'delete_user':
+        if ($nivelAtual < 3) {
+            responderJson(false, 'Somente o administrador pode excluir usuários.', [], 403);
+        }
+        $r = excluirUsuario($con, (int) ($dados['id'] ?? 0), $usuarioId);
+        responderJson($r['ok'], $r['msg'], [], $r['ok'] ? 200 : $r['status']);
+
+    // 20. Trocar a própria senha (qualquer usuário logado)
+    case 'change_password':
+        $r = alterarSenha($con, $usuarioAtual, $dados);
+        if ($r['ok']) {
+            session_regenerate_id(true);
+        }
+        responderJson($r['ok'], $r['msg'], [], $r['ok'] ? 200 : $r['status']);
 
     default:
         responderJson(false, 'Ação desconhecida.', [], 400);

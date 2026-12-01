@@ -2,6 +2,13 @@
 require_once __DIR__ . '/php/config.php';
 
 $state = getAppState();
+
+// Sem sessão autenticada: manda para a tela de login
+if (empty($state['authenticated'])) {
+    header('Location: login.php');
+    exit;
+}
+
 $publicState = getPublicClientState($state);
 $currentUser = getCurrentUser($state);
 $cursos = $state['courses'] ?? [];
