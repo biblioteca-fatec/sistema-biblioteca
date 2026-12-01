@@ -154,8 +154,11 @@ $activeLoansCount = countActiveLoans($state);
             <button type="button" data-profile-tab="suporte" class="w-full text-left px-2.5 py-2 rounded-xl hover:bg-amber-50 dark:hover:bg-stone-800 font-semibold">
               💬 Ajuda e suporte
             </button>
-            <button type="button" id="profileLoginBtn" class="w-full text-left px-2.5 py-2 rounded-xl hover:bg-amber-50 dark:hover:bg-stone-800 font-semibold">
-              🔐 Acesso institucional
+            <button type="button" data-profile-tab="perfil" class="w-full text-left px-2.5 py-2 rounded-xl hover:bg-amber-50 dark:hover:bg-stone-800 font-semibold">
+              👤 Meu perfil e senha
+            </button>
+            <button type="button" id="logoutBtn" class="w-full text-left px-2.5 py-2 rounded-xl hover:bg-red-50 dark:hover:bg-stone-800 font-semibold text-[#b21e23] dark:text-red-300">
+              🚪 Sair
             </button>
           </div>
         </div>
