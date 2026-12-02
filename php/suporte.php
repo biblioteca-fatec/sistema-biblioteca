@@ -34,15 +34,7 @@ $userCourse = $currentUser['course'] ?? 'ADS';
     </div>
   </div>
 
-  <div class="suporte-card bg-[#fbf8f2] dark:bg-[#1b1815] p-5 rounded-2xl border border-[#e5dccb] dark:border-stone-800">
-    <h2 class="text-lg font-bold mb-1">✨ Recomendação Inteligente por Tema / Curso</h2>
-    <p class="text-xs text-stone-500 dark:text-stone-400 mb-3">Digite o tema do seu trabalho ou disciplina para encontrar obras no acervo.</p>
-    <form onsubmit="recommendByTopic(event)" class="flex gap-2 mb-3">
-      <input id="topicSearchInput" type="text" placeholder="Ex: PHP procedural, SQL, UML, Gestão..." class="flex-1 text-xs p-2.5 rounded-lg border dark:bg-stone-800 dark:border-stone-700" />
-      <button type="submit" class="px-4 py-2 rounded-lg bg-[#b21e23] text-white text-xs font-bold hover:opacity-90 transition">Buscar</button>
-    </form>
-    <div id="topicRecommendOutput" class="p-3.5 rounded-xl bg-[#f3eadc] dark:bg-stone-800 text-xs space-y-1.5">
-      <p class="font-semibold">Sugestões prontas para o seu curso (<?= e($userCourse) ?>):</p>
-    </div>
+  
+    
   </div>
 </section>

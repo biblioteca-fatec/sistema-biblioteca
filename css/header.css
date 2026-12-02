@@ -50,35 +50,48 @@
   background-color: rgba(2, 44, 34, 0.4);
 }
 
-/* Linha vermelha na divisão do cabeçalho */
+/* Primeira linha do cabeçalho */
 .header-main-row {
   position: relative;
-  padding-bottom: 0;
+  height: 112px;
+  min-height: 112px;
+  box-sizing: border-box;
+  align-items: center;
 }
 
-/* Linha vermelha com laterais mais grossas */
 /* Linha vermelha: laterais grossas e centro fino */
 .header-main-row::after {
-    content: "";
-    position: absolute;
-    left: -175px;
-    right: -24px;
-    bottom: -2px;
-    height: 20px;
-    background-color: #b21e23;
+  content: "";
+  position: absolute;
+  left: -175px;
+  right: -24px;
+  bottom: -2px;
+  height: 23px;
+  background-color: #b21e23;
 
-    clip-path: polygon(
-        0 100%,
-        10% 75%,
-        25% 40%,
-        50% 15%,
-        75% 40%,
-        90% 75%,
-        100% 100%,
-        100% 0,
-        0 0
-    );
+ clip-path: polygon(
+    0 0,
+    10% 25%,
+    25% 60%,
+    50% 85%,
+    75% 60%,
+    90% 25%,
+    100% 0,
+    100% 100%,
+    0 100%
 
-    z-index: 50;
-    pointer-events: none;
+  );
+
+  z-index: 50;
+  pointer-events: none;
+}
+
+/* Adaptação para telas menores */
+@media (max-width: 900px) {
+  .header-main-row {
+    height: auto;
+    min-height: 112px;
+    flex-wrap: wrap;
+    padding-bottom: 12px;
+  }
 }
