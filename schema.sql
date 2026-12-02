@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS livros (
   nota DECIMAL(2,1) NOT NULL DEFAULT 5.0,
   cor_capa VARCHAR(40) NOT NULL DEFAULT 'bg-[#2b579a]',
   imagem_capa VARCHAR(255) DEFAULT NULL COMMENT 'Caminho da foto da capa (ex: img/capas/capa_1.jpg)',
+  pdf_url VARCHAR(2048) DEFAULT NULL COMMENT 'Link externo para leitura do PDF',
   sinopse TEXT,
   trecho_pt TEXT DEFAULT NULL,
   trecho_en TEXT DEFAULT NULL

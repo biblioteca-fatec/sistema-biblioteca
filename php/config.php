@@ -62,6 +62,12 @@ function prepararBanco($con)
         mysqli_query($con, "ALTER TABLE livros ADD COLUMN trecho_pt TEXT DEFAULT NULL, ADD COLUMN trecho_en TEXT DEFAULT NULL");
     }
 
+    // Armazena o link externo do PDF sem exigir recriação do banco existente
+    $pdfUrl = mysqli_query($con, "SHOW COLUMNS FROM livros LIKE 'pdf_url'");
+    if ($pdfUrl && mysqli_num_rows($pdfUrl) === 0) {
+        mysqli_query($con, "ALTER TABLE livros ADD COLUMN pdf_url VARCHAR(2048) DEFAULT NULL AFTER imagem_capa");
+    }
+
     // Preenche categorias, cursos e glossário caso tenham acabado de ser criados
     $rCat = mysqli_query($con, "SELECT COUNT(*) AS total FROM categorias");
     if ($rCat && (int) mysqli_fetch_assoc($rCat)['total'] === 0) {
