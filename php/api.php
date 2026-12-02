@@ -40,7 +40,7 @@ $dados = !empty($_POST) ? $_POST : (json_decode(file_get_contents('php://input')
 $acao  = $dados['action'] ?? ($_GET['action'] ?? '');
 
 // Somente estas ações funcionam sem estar autenticado
-$acoesPublicas = ['login', 'logout', 'recover_password', 'register_student'];
+$acoesPublicas = ['login', 'logout', 'recover_password'];
 $autenticado   = !empty($estado['authenticated']);
 
 if (!$autenticado && !in_array($acao, $acoesPublicas, true)) {
@@ -493,27 +493,29 @@ switch ($acao) {
         $novoEstado = getAppState();
         responderJson(true, 'Chamado enviado para o suporte institucional!', ['state' => getPublicClientState($novoEstado)]);
 
-    // 16. Auto-cadastro: cria SEMPRE um Aluno (o nível nunca vem do navegador)
-    case 'register_student':
-        $r = cadastrarUsuario($con, 'Aluno', $dados);
-        responderJson($r['ok'], $r['msg'], [], $r['ok'] ? 200 : $r['status']);
-
-    // 17. Cadastro feito pelo Admin: aluno, funcionário (Bibliotecário) ou outro Admin
+    // 16/17. Cadastro de usuário: Bibliotecário cadastra ALUNOS; Admin cadastra qualquer nível
     case 'create_user':
-        if ($nivelAtual < 3) {
-            responderJson(false, 'Somente o administrador pode cadastrar usuários.', [], 403);
+        if ($nivelAtual < 2) {
+            responderJson(false, 'Somente bibliotecário ou administrador podem cadastrar usuários.', [], 403);
         }
         $nivelNovo = $dados['nivel'] ?? '';
         if (!in_array($nivelNovo, ['Aluno', 'Bibliotecario', 'Admin'], true)) {
             responderJson(false, 'Nível de acesso inválido.', [], 400);
         }
+        if ($nivelNovo !== 'Aluno' && $nivelAtual < 3) {
+            responderJson(false, 'Somente o administrador cadastra funcionários e administradores.', [], 403);
+        }
         $r = cadastrarUsuario($con, $nivelNovo, $dados);
         responderJson($r['ok'], $r['msg'], [], $r['ok'] ? 200 : $r['status']);
 
-    // 18. Listar usuários com filtros, ordenação e paginação (somente Admin; sem salt/hash)
+    // 18. Listar usuários com filtros, ordenação e paginação (sem salt/hash).
+    // Admin vê todos; Bibliotecário vê somente alunos (o filtro é forçado no servidor).
     case 'list_users':
-        if ($nivelAtual < 3) {
-            responderJson(false, 'Somente o administrador pode ver os usuários.', [], 403);
+        if ($nivelAtual < 2) {
+            responderJson(false, 'Somente bibliotecário ou administrador podem ver os usuários.', [], 403);
+        }
+        if ($nivelAtual === 2) {
+            $dados['level'] = 'Aluno';
         }
         responderJson(true, '', listarUsuariosFiltrados($con, $dados));
 

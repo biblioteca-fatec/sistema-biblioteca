@@ -11,3 +11,28 @@
 .dark .gestao-section .gestao-report-table tbody tr:hover {
   background-color: rgba(41, 37, 36, 0.45);
 }
+
+/* Formulário recolhível: seta indica se está aberto ou fechado */
+.gestao-section .collapse-toggle {
+  list-style: none;
+}
+
+.gestao-section .collapse-toggle::-webkit-details-marker {
+  display: none;
+}
+
+.gestao-section .collapse-toggle::before {
+  content: '▸';
+  display: inline-block;
+  margin-right: 0.5rem;
+  transition: transform 0.15s ease;
+}
+
+.gestao-section details[open] > .collapse-toggle::before {
+  transform: rotate(90deg);
+}
+
+.gestao-section .pager-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
