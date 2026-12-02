@@ -20,6 +20,8 @@ const ACOES_COM_SENHA = {
   submit_support: 'enviar o chamado',
   create_user: 'cadastrar o usuário',
   delete_user: 'excluir o usuário',
+  approve_reservation: 'aprovar a solicitação de empréstimo',
+  request_renewal: 'solicitar a renovação do empréstimo',
 };
 
 function acaoPedeSenha(action) {
