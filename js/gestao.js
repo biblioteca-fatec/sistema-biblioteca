@@ -67,8 +67,19 @@ async function removeCoverItem(id) {
 }
 
 // Exclui um livro do banco de dados
+// Exclui um livro do banco de dados
 async function deleteBookItem(id) {
-  if (!confirm('Remover obra do acervo?')) return;
+  const livro = (appState.books || []).find(b => Number(b.id) === Number(id));
+  const nome = livro ? `"${livro.title}"` : 'esta obra';
+
+  const confirmou = await confirmarAcao({
+    titulo: 'Remover obra do acervo?',
+    mensagem: `Deseja realmente remover ${nome}?\n\nAs avaliações, grifos, coleções e empréstimos ligados a ela também serão apagados. Esta ação não pode ser desfeita.`,
+    textoConfirmar: 'Sim, remover',
+    perigo: true,
+  });
+  if (!confirmou) return;
+
   try {
     const res = await apiRequest('delete_book', { id });
     renderShelf();
