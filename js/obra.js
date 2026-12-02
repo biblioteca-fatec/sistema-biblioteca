@@ -61,6 +61,7 @@ function openBookPdf() {
 
 // Mostra uma mensagem rápida no canto da tela
 function showToast(mensagem, tipo = 'info') {
+  if (mensagem === window.__popupSucessoMsg) return; // o pop-up já mostrou esta mensagem
   let toast = document.getElementById('appToast');
   if (!toast) {
     toast = document.createElement('div');
@@ -76,6 +77,7 @@ function showToast(mensagem, tipo = 'info') {
 
 // Envia uma ação para php/api.php e atualiza appState
 async function apiRequest(action, payload = {}) {
+  payload = await anexarSenhaConfirmacao(action, payload);
   const resposta = await fetch('php/api.php', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -90,6 +92,12 @@ async function apiRequest(action, payload = {}) {
   if (dados.state) {
     appState = dados.state;
     syncBookStats();
+  }
+
+    // Pop-up de sucesso para as ações que alteram o banco
+  if (acaoPedeSenha(action)) {
+    window.__popupSucessoMsg = dados.message;
+    mostrarPopupSucesso(dados.message);
   }
   return dados;
 }

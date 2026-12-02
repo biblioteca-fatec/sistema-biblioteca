@@ -178,12 +178,18 @@ async function salvarUsuario(event) {
 }
 
 // Exclui um aluno ou funcionário
+// Exclui um aluno ou funcionário
 async function excluirUsuario(id) {
   const alvo = usuariosPagina.find(u => Number(u.id) === Number(id));
   if (!alvo) return;
 
-  const aviso = `Excluir ${alvo.name} (${alvo.ra})?\n\nAs coleções, avaliações e grifos dessa conta também serão apagados. Esta ação não pode ser desfeita.`;
-  if (!confirm(aviso)) return;
+  const confirmou = await confirmarAcao({
+    titulo: 'Excluir usuário?',
+    mensagem: `Deseja realmente excluir ${alvo.name} (RA ${alvo.ra})?\n\nAs coleções, avaliações e grifos dessa conta também serão apagados. Esta ação não pode ser desfeita.`,
+    textoConfirmar: 'Sim, excluir',
+    perigo: true,
+  });
+  if (!confirmou) return;
 
   try {
     const res = await apiRequest('delete_user', { id });

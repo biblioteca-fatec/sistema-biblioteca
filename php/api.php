@@ -59,6 +59,39 @@ $nivelAtual   = (int) ($estado['currentRole'] ?? 0);
 $usuarioAtual = $autenticado ? getCurrentUser($estado) : [];
 $usuarioId    = (int) ($usuarioAtual['id'] ?? 0);
 
+// Ações que alteram o banco: exigem a senha do usuário logado (protege PC deixado aberto)
+$acoesComSenha = [
+    'save_book', 'remove_cover', 'delete_book',
+    'reserve_book', 'renew_loan', 'return_loan',
+    'create_collection', 'add_to_collection', 'remove_from_collection',
+    'add_review', 'add_highlight', 'submit_support',
+    'create_user', 'delete_user',
+];
+
+if (in_array($acao, $acoesComSenha, true)) {
+    $agora = time();
+    if (($_SESSION['confirma_bloqueado_ate'] ?? 0) > $agora) {
+        $restante = $_SESSION['confirma_bloqueado_ate'] - $agora;
+        responderJson(false, "Muitas tentativas. Aguarde $restante segundo(s).", [], 429);
+    }
+
+    $senhaConfirma = is_string($dados['confirm_password'] ?? null) ? $dados['confirm_password'] : '';
+    if ($senhaConfirma === '') {
+        responderJson(false, 'Confirme sua senha para continuar.', ['needPassword' => true], 403);
+    }
+
+    if (!verifySaltedPassword($senhaConfirma, $usuarioAtual)) {
+        $_SESSION['confirma_falhas'] = ($_SESSION['confirma_falhas'] ?? 0) + 1;
+        if ($_SESSION['confirma_falhas'] >= 5) {
+            $_SESSION['confirma_bloqueado_ate'] = $agora + 60;
+            $_SESSION['confirma_falhas'] = 0;
+        }
+        responderJson(false, 'Senha incorreta. A ação não foi executada.', [], 403);
+    }
+
+    unset($_SESSION['confirma_falhas'], $_SESSION['confirma_bloqueado_ate']);
+}
+
 switch ($acao) {
 
     // 1. Login separado por tipo de acesso: aluno ou funcionário

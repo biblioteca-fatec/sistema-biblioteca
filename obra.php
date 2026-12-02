@@ -377,6 +377,8 @@ if ($livro) {
   </main>
 
   <!-- Estado inicial enviado pelo PHP -->
+  
+  <script src="js/confirma_senha.js?v=<?= (int) filemtime(__DIR__ . '/js/confirma_senha.js') ?>"></script>
   <script id="initial-state" type="application/json"><?= json_encode($publicState, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) ?></script>
   <script>window.OBRA_ATUAL_ID = <?= (int) $livroId ?>;</script>
   <script src="js/obra.js?v=<?= (int) filemtime(__DIR__ . '/js/obra.js') ?>"></script>
