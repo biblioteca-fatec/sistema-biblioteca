@@ -44,6 +44,16 @@ function prepararBanco($con)
     mysqli_query($con, "CREATE TABLE IF NOT EXISTS glossario (id INT AUTO_INCREMENT PRIMARY KEY, termo VARCHAR(60) NOT NULL UNIQUE, definicao TEXT NOT NULL)");
     mysqli_query($con, "CREATE TABLE IF NOT EXISTS grifos (id INT AUTO_INCREMENT PRIMARY KEY, livro_id INT NOT NULL, usuario_id INT NOT NULL, texto TEXT NOT NULL)");
 
+    $pedidoRenovacao = mysqli_query($con, "SHOW COLUMNS FROM emprestimos LIKE 'renovacao_solicitada_at'");
+    if ($pedidoRenovacao && mysqli_num_rows($pedidoRenovacao) === 0) {
+        mysqli_query($con, "ALTER TABLE emprestimos ADD COLUMN renovacao_solicitada_at DATETIME DEFAULT NULL AFTER data_devolucao");
+    }
+
+    $statusEmprestimo = mysqli_query($con, "SHOW COLUMNS FROM emprestimos LIKE 'status'");
+    if ($statusEmprestimo && ($infoStatus = mysqli_fetch_assoc($statusEmprestimo)) && strpos($infoStatus['Type'], "'Solicitado'") === false) {
+        mysqli_query($con, "ALTER TABLE emprestimos MODIFY status ENUM('Solicitado', 'Reservado', 'Em andamento', 'Renovado', 'Devolvido') NOT NULL DEFAULT 'Reservado'");
+    }
+
     // Permite coleções vazias (livro_id nulo)
     $col = mysqli_query($con, "SHOW COLUMNS FROM colecoes LIKE 'livro_id'");
     if ($col && ($info = mysqli_fetch_assoc($col)) && $info['Null'] === 'NO') {
@@ -222,6 +232,16 @@ function getAppState()
             continue;
         }
 
+        if ($emprestimo['status'] === 'Solicitado') {
+            $notificacoes[] = [
+                'title' => $nivelSessao > 1 ? 'Pedido de livro físico' : 'Pedido enviado',
+                'message' => $nivelSessao > 1
+                    ? $emprestimo['title'] . ' • RA: ' . $emprestimo['ra'] . ' • Empréstimo #' . $emprestimo['id']
+                    : $emprestimo['title'] . ' • Aguardando aprovação da bibliotecária.',
+            ];
+            continue;
+        }
+
         $mensagem = $emprestimo['title'] . ' • devolução até ' . $emprestimo['due'];
         if ($nivelSessao > 1) {
             $mensagem .= ' • RA: ' . $emprestimo['ra'];
@@ -231,6 +251,13 @@ function getAppState()
             'title' => $emprestimo['status'] === 'Renovado' ? 'Reserva renovada' : 'Reserva confirmada',
             'message' => $mensagem,
         ];
+
+        if ($nivelSessao > 1 && !empty($emprestimo['renewalRequested'])) {
+            $notificacoes[] = [
+                'title' => 'Pedido de renovação',
+                'message' => $emprestimo['title'] . ' • RA: ' . $emprestimo['ra'] . ' • Empréstimo #' . $emprestimo['id'],
+            ];
+        }
     }
 
     if (!$notificacoes) {

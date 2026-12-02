@@ -46,7 +46,8 @@ CREATE TABLE IF NOT EXISTS emprestimos (
   livro_id INT NOT NULL,
   data_emprestimo DATE NOT NULL,
   data_devolucao DATE NOT NULL,
-  status ENUM('Reservado', 'Em andamento', 'Renovado', 'Devolvido') NOT NULL DEFAULT 'Reservado',
+  renovacao_solicitada_at DATETIME DEFAULT NULL,
+  status ENUM('Solicitado', 'Reservado', 'Em andamento', 'Renovado', 'Devolvido') NOT NULL DEFAULT 'Reservado',
   FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE,
   FOREIGN KEY (livro_id) REFERENCES livros(id) ON DELETE CASCADE
 );

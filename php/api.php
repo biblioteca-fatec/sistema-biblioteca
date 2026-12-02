@@ -5,6 +5,7 @@
 
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/usuarios.php';
+require_once __DIR__ . '/conecta.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -314,70 +315,363 @@ switch ($acao) {
         $novoEstado = getAppState();
         responderJson(true, 'Obra removida do acervo.', ['state' => getPublicClientState($novoEstado)]);
 
-    // 7. Reservar exemplar físico
+    // 7. Aluno solicita livro físico; equipe pode reservar diretamente
     case 'reserve_book':
         $bookId = (int) ($dados['bookId'] ?? 0);
-
-        $stmt = mysqli_prepare($con, "SELECT estoque FROM livros WHERE id = ?");
-        mysqli_stmt_bind_param($stmt, "i", $bookId);
-        mysqli_stmt_execute($stmt);
-        $livro = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
-        mysqli_stmt_close($stmt);
-
-        if (!$livro || (int) $livro['estoque'] <= 0) {
-            responderJson(false, 'Sem exemplares físicos disponíveis no momento.', [], 400);
+        if ($bookId <= 0) {
+            responderJson(false, 'Livro inválido.', [], 400);
         }
 
-        // Diminui 1 do estoque e soma 1 no total de empréstimos
-        $stmtUpd = mysqli_prepare($con, "UPDATE livros SET estoque = estoque - 1, emprestimos = emprestimos + 1 WHERE id = ?");
-        mysqli_stmt_bind_param($stmtUpd, "i", $bookId);
-        mysqli_stmt_execute($stmtUpd);
-        mysqli_stmt_close($stmtUpd);
+        if (!mysqli_begin_transaction($con)) {
+            responderJson(false, 'Não foi possível iniciar a reserva.', [], 500);
+        }
 
-        // Registra o empréstimo com devolução para daqui 14 dias
+        $stmt = mysqli_prepare($con, "SELECT estoque, formato FROM livros WHERE id = ? FOR UPDATE");
+        if (!$stmt) {
+            mysqli_rollback($con);
+            responderJson(false, 'Não foi possível consultar o livro.', [], 500);
+        }
+        mysqli_stmt_bind_param($stmt, "i", $bookId);
+        if (!mysqli_stmt_execute($stmt)) {
+            mysqli_stmt_close($stmt);
+            mysqli_rollback($con);
+            responderJson(false, 'Não foi possível consultar o livro.', [], 500);
+        }
+        $resultadoLivro = mysqli_stmt_get_result($stmt);
+        if (!$resultadoLivro) {
+            mysqli_stmt_close($stmt);
+            mysqli_rollback($con);
+            responderJson(false, 'Não foi possível consultar o livro.', [], 500);
+        }
+        $livro = mysqli_fetch_assoc($resultadoLivro);
+        mysqli_stmt_close($stmt);
+
+        if (!$livro) {
+            mysqli_rollback($con);
+            responderJson(false, 'Livro não encontrado.', [], 404);
+        }
+        if ($livro['formato'] !== 'FÍSICO') {
+            mysqli_rollback($con);
+            responderJson(false, 'Esta obra não possui exemplar físico para reserva.', [], 400);
+        }
+
+        $stmtDuplicado = mysqli_prepare($con, "SELECT status FROM emprestimos WHERE usuario_id = ? AND livro_id = ? AND status <> 'Devolvido' LIMIT 1");
+        if (!$stmtDuplicado) {
+            mysqli_rollback($con);
+            responderJson(false, 'Não foi possível verificar seus pedidos anteriores.', [], 500);
+        }
+        mysqli_stmt_bind_param($stmtDuplicado, "ii", $usuarioId, $bookId);
+        if (!mysqli_stmt_execute($stmtDuplicado)) {
+            mysqli_stmt_close($stmtDuplicado);
+            mysqli_rollback($con);
+            responderJson(false, 'Não foi possível verificar seus pedidos anteriores.', [], 500);
+        }
+        $resultadoDuplicado = mysqli_stmt_get_result($stmtDuplicado);
+        if (!$resultadoDuplicado) {
+            mysqli_stmt_close($stmtDuplicado);
+            mysqli_rollback($con);
+            responderJson(false, 'Não foi possível verificar seus pedidos anteriores.', [], 500);
+        }
+        $emprestimoExistente = mysqli_fetch_assoc($resultadoDuplicado);
+        mysqli_stmt_close($stmtDuplicado);
+        if ($emprestimoExistente) {
+            mysqli_rollback($con);
+            $mensagem = $emprestimoExistente['status'] === 'Solicitado'
+                ? 'Você já tem um pedido aguardando aprovação para este livro.'
+                : 'Você já possui uma reserva ativa para este livro.';
+            responderJson(false, $mensagem, [], 409);
+        }
+
+        if ((int) $livro['estoque'] <= 0) {
+            mysqli_rollback($con);
+            responderJson(false, 'Sem exemplares físicos disponíveis no momento.', [], 409);
+        }
+
+        if ($nivelAtual === 1) {
+            $stmtIns = mysqli_prepare($con, "INSERT INTO emprestimos (usuario_id, livro_id, data_emprestimo, data_devolucao, status) VALUES (?, ?, CURDATE(), CURDATE(), 'Solicitado')");
+            if (!$stmtIns) {
+                mysqli_rollback($con);
+                responderJson(false, 'Não foi possível registrar seu pedido.', [], 500);
+            }
+            mysqli_stmt_bind_param($stmtIns, "ii", $usuarioId, $bookId);
+            $gravou = mysqli_stmt_execute($stmtIns);
+            mysqli_stmt_close($stmtIns);
+            if (!$gravou || !mysqli_commit($con)) {
+                mysqli_rollback($con);
+                responderJson(false, 'Não foi possível registrar seu pedido.', [], 500);
+            }
+
+            $novoEstado = getAppState();
+            responderJson(true, 'Pedido de livro físico enviado à bibliotecária para aprovação.', ['state' => getPublicClientState($novoEstado)]);
+        }
+
+        $stmtUpd = mysqli_prepare($con, "UPDATE livros SET estoque = estoque - 1, emprestimos = emprestimos + 1 WHERE id = ? AND estoque > 0");
+        if (!$stmtUpd) {
+            mysqli_rollback($con);
+            responderJson(false, 'Não foi possível atualizar o estoque do livro.', [], 500);
+        }
+        mysqli_stmt_bind_param($stmtUpd, "i", $bookId);
+        $estoqueAtualizado = mysqli_stmt_execute($stmtUpd) && mysqli_stmt_affected_rows($stmtUpd) === 1;
+        mysqli_stmt_close($stmtUpd);
+        if (!$estoqueAtualizado) {
+            mysqli_rollback($con);
+            responderJson(false, 'Sem exemplares físicos disponíveis no momento.', [], 409);
+        }
+
         $stmtIns = mysqli_prepare($con, "INSERT INTO emprestimos (usuario_id, livro_id, data_emprestimo, data_devolucao, status) VALUES (?, ?, CURDATE(), DATE_ADD(CURDATE(), INTERVAL 14 DAY), 'Reservado')");
+        if (!$stmtIns) {
+            mysqli_rollback($con);
+            responderJson(false, 'Não foi possível registrar a reserva.', [], 500);
+        }
         mysqli_stmt_bind_param($stmtIns, "ii", $usuarioId, $bookId);
-        mysqli_stmt_execute($stmtIns);
+        $gravou = mysqli_stmt_execute($stmtIns);
         mysqli_stmt_close($stmtIns);
+        if (!$gravou || !mysqli_commit($con)) {
+            mysqli_rollback($con);
+            responderJson(false, 'Não foi possível registrar a reserva.', [], 500);
+        }
 
         $novoEstado = getAppState();
         responderJson(true, 'Reserva realizada! Confira a data de devolução nas notificações.', ['state' => getPublicClientState($novoEstado)]);
 
-    // 8. Renovar empréstimo (+14 dias)
-    case 'renew_loan':
-        $loanId = (int) ($dados['loanId'] ?? 0);
+    // 8. Aceitar pedido de livro físico
+    case 'approve_reservation':
+        if (!in_array($nivelAtual, [2, 3], true)) {
+            responderJson(false, 'Somente a bibliotecária ou o administrador pode aceitar pedidos.', [], 403);
+        }
 
-        $stmt = mysqli_prepare($con, "UPDATE emprestimos SET data_devolucao = DATE_ADD(data_devolucao, INTERVAL 14 DAY), status = 'Renovado' WHERE id = ? AND status <> 'Devolvido'");
+        $loanId = (int) ($dados['loanId'] ?? 0);
+        if ($loanId <= 0) {
+            responderJson(false, 'Pedido inválido.', [], 400);
+        }
+        if (!mysqli_begin_transaction($con)) {
+            responderJson(false, 'Não foi possível iniciar a aprovação do pedido.', [], 500);
+        }
+
+        $stmtPedido = mysqli_prepare($con, "SELECT e.livro_id, e.status, l.estoque, l.formato FROM emprestimos e INNER JOIN livros l ON l.id = e.livro_id WHERE e.id = ? FOR UPDATE");
+        if (!$stmtPedido) {
+            mysqli_rollback($con);
+            responderJson(false, 'Não foi possível consultar o pedido.', [], 500);
+        }
+        mysqli_stmt_bind_param($stmtPedido, "i", $loanId);
+        if (!mysqli_stmt_execute($stmtPedido)) {
+            mysqli_stmt_close($stmtPedido);
+            mysqli_rollback($con);
+            responderJson(false, 'Não foi possível consultar o pedido.', [], 500);
+        }
+        $resultadoPedido = mysqli_stmt_get_result($stmtPedido);
+        if (!$resultadoPedido) {
+            mysqli_stmt_close($stmtPedido);
+            mysqli_rollback($con);
+            responderJson(false, 'Não foi possível consultar o pedido.', [], 500);
+        }
+        $pedido = mysqli_fetch_assoc($resultadoPedido);
+        mysqli_stmt_close($stmtPedido);
+
+        if (!$pedido) {
+            mysqli_rollback($con);
+            responderJson(false, 'Pedido não encontrado.', [], 404);
+        }
+        if ($pedido['status'] !== 'Solicitado') {
+            mysqli_rollback($con);
+            responderJson(false, 'Este pedido já foi processado.', [], 409);
+        }
+        if ($pedido['formato'] !== 'FÍSICO' || (int) $pedido['estoque'] <= 0) {
+            mysqli_rollback($con);
+            responderJson(false, 'Não há exemplar físico disponível para aceitar este pedido.', [], 409);
+        }
+
+        $stmtEstoque = mysqli_prepare($con, "UPDATE livros SET estoque = estoque - 1, emprestimos = emprestimos + 1 WHERE id = ? AND estoque > 0 AND formato = 'FÍSICO'");
+        if (!$stmtEstoque) {
+            mysqli_rollback($con);
+            responderJson(false, 'Não foi possível atualizar o estoque do livro.', [], 500);
+        }
+        mysqli_stmt_bind_param($stmtEstoque, "i", $pedido['livro_id']);
+        $estoqueAtualizado = mysqli_stmt_execute($stmtEstoque) && mysqli_stmt_affected_rows($stmtEstoque) === 1;
+        mysqli_stmt_close($stmtEstoque);
+        if (!$estoqueAtualizado) {
+            mysqli_rollback($con);
+            responderJson(false, 'O exemplar não está mais disponível para este pedido.', [], 409);
+        }
+
+        $stmtAceite = mysqli_prepare($con, "UPDATE emprestimos SET status = 'Reservado', data_emprestimo = CURDATE(), data_devolucao = DATE_ADD(CURDATE(), INTERVAL 14 DAY) WHERE id = ? AND status = 'Solicitado'");
+        if (!$stmtAceite) {
+            mysqli_rollback($con);
+            responderJson(false, 'Não foi possível aceitar o pedido.', [], 500);
+        }
+        mysqli_stmt_bind_param($stmtAceite, "i", $loanId);
+        $aceitou = mysqli_stmt_execute($stmtAceite) && mysqli_stmt_affected_rows($stmtAceite) === 1;
+        mysqli_stmt_close($stmtAceite);
+        if (!$aceitou || !mysqli_commit($con)) {
+            mysqli_rollback($con);
+            responderJson(false, 'Não foi possível aceitar o pedido.', [], 500);
+        }
+
+        $novoEstado = getAppState();
+        responderJson(true, 'Pedido aceito. O empréstimo ficará disponível para renovação pelo aluno.', ['state' => getPublicClientState($novoEstado)]);
+
+    // 8. Renovar empréstimo (+14 dias): somente Bibliotecário/Admin
+    case 'renew_loan':
+        if (!in_array($nivelAtual, [2, 3], true)) {
+            responderJson(false, 'Somente a bibliotecária ou o administrador pode renovar empréstimos.', [], 403);
+        }
+
+        $loanId = (int) ($dados['loanId'] ?? 0);
+        if ($loanId <= 0) {
+            responderJson(false, 'Empréstimo inválido.', [], 400);
+        }
+
+        $stmt = mysqli_prepare($con, "UPDATE emprestimos SET data_devolucao = DATE_ADD(data_devolucao, INTERVAL 14 DAY), status = 'Renovado', renovacao_solicitada_at = NULL WHERE id = ? AND status NOT IN ('Devolvido', 'Solicitado')");
+        if (!$stmt) {
+            responderJson(false, 'Não foi possível processar a renovação agora.', [], 500);
+        }
         mysqli_stmt_bind_param($stmt, "i", $loanId);
-        mysqli_stmt_execute($stmt);
+        $executou = mysqli_stmt_execute($stmt);
+        $alteradas = mysqli_stmt_affected_rows($stmt);
         mysqli_stmt_close($stmt);
+
+        if (!$executou) {
+            responderJson(false, 'Não foi possível renovar o empréstimo.', [], 500);
+        }
+        if ($alteradas !== 1) {
+            responderJson(false, 'Empréstimo não encontrado, pendente de aprovação ou já devolvido.', [], 404);
+        }
 
         $novoEstado = getAppState();
         responderJson(true, 'Empréstimo renovado por mais 14 dias!', ['state' => getPublicClientState($novoEstado)]);
 
-    // 9. Devolver livro (marca como Devolvido e devolve 1 ao estoque)
-    case 'return_loan':
-        $loanId = (int) ($dados['loanId'] ?? 0);
-
-        $stmtBusca = mysqli_prepare($con, "SELECT livro_id, status FROM emprestimos WHERE id = ?");
-        mysqli_stmt_bind_param($stmtBusca, "i", $loanId);
-        mysqli_stmt_execute($stmtBusca);
-        $emp = mysqli_fetch_assoc(mysqli_stmt_get_result($stmtBusca));
-        mysqli_stmt_close($stmtBusca);
-
-        if (!$emp || $emp['status'] === 'Devolvido') {
-            responderJson(false, 'Este exemplar já foi devolvido.', [], 400);
+    // 9. Solicitar renovação: o pedido fica visível para Bibliotecário/Admin
+    case 'request_renewal':
+        if ($nivelAtual !== 1) {
+            responderJson(false, 'Somente alunos podem solicitar renovação por este canal.', [], 403);
         }
 
-        $stmtUpd = mysqli_prepare($con, "UPDATE emprestimos SET status = 'Devolvido' WHERE id = ?");
+        $loanId = (int) ($dados['loanId'] ?? 0);
+        if ($loanId <= 0) {
+            responderJson(false, 'Empréstimo inválido.', [], 400);
+        }
+
+        $stmt = mysqli_prepare($con, "UPDATE emprestimos SET renovacao_solicitada_at = CURRENT_TIMESTAMP WHERE id = ? AND usuario_id = ? AND status NOT IN ('Devolvido', 'Solicitado') AND renovacao_solicitada_at IS NULL");
+        if (!$stmt) {
+            responderJson(false, 'Não foi possível enviar o pedido agora.', [], 500);
+        }
+        mysqli_stmt_bind_param($stmt, "ii", $loanId, $usuarioId);
+        $executou = mysqli_stmt_execute($stmt);
+        $alteradas = mysqli_stmt_affected_rows($stmt);
+        mysqli_stmt_close($stmt);
+
+        if (!$executou) {
+            responderJson(false, 'Não foi possível enviar o pedido de renovação.', [], 500);
+        }
+        if ($alteradas !== 1) {
+            $stmtConsulta = mysqli_prepare($con, "SELECT status, renovacao_solicitada_at FROM emprestimos WHERE id = ? AND usuario_id = ?");
+            if (!$stmtConsulta) {
+                responderJson(false, 'Não foi possível verificar o empréstimo.', [], 500);
+            }
+            mysqli_stmt_bind_param($stmtConsulta, "ii", $loanId, $usuarioId);
+            if (!mysqli_stmt_execute($stmtConsulta)) {
+                mysqli_stmt_close($stmtConsulta);
+                responderJson(false, 'Não foi possível verificar o empréstimo.', [], 500);
+            }
+            $resultadoConsulta = mysqli_stmt_get_result($stmtConsulta);
+            if (!$resultadoConsulta) {
+                mysqli_stmt_close($stmtConsulta);
+                responderJson(false, 'Não foi possível verificar o empréstimo.', [], 500);
+            }
+            $emprestimo = mysqli_fetch_assoc($resultadoConsulta);
+            mysqli_stmt_close($stmtConsulta);
+
+            if (!$emprestimo) {
+                responderJson(false, 'Empréstimo não encontrado.', [], 404);
+            }
+            if ($emprestimo['status'] === 'Devolvido') {
+                responderJson(false, 'Não é possível solicitar renovação de um empréstimo devolvido.', [], 409);
+            }
+            if ($emprestimo['status'] === 'Solicitado') {
+                responderJson(false, 'Aguarde a aprovação do pedido de livro físico antes de solicitar renovação.', [], 409);
+            }
+            if ($emprestimo['renovacao_solicitada_at'] !== null) {
+                responderJson(false, 'O pedido de renovação deste empréstimo já foi enviado.', [], 409);
+            }
+            responderJson(false, 'Não foi possível registrar o pedido de renovação.', [], 500);
+        }
+
+        $novoEstado = getAppState();
+        responderJson(true, 'Pedido de renovação enviado à bibliotecária.', ['state' => getPublicClientState($novoEstado)]);
+
+    // 10. Devolver livro: somente Bibliotecário/Admin
+    case 'return_loan':
+        if (!in_array($nivelAtual, [2, 3], true)) {
+            responderJson(false, 'Somente a bibliotecária ou o administrador pode registrar devoluções.', [], 403);
+        }
+
+        $loanId = (int) ($dados['loanId'] ?? 0);
+        if ($loanId <= 0) {
+            responderJson(false, 'Empréstimo inválido.', [], 400);
+        }
+
+        if (!mysqli_begin_transaction($con)) {
+            responderJson(false, 'Não foi possível iniciar o registro da devolução.', [], 500);
+        }
+        $stmtBusca = mysqli_prepare($con, "SELECT livro_id, status FROM emprestimos WHERE id = ? FOR UPDATE");
+        if (!$stmtBusca) {
+            mysqli_rollback($con);
+            responderJson(false, 'Não foi possível verificar o empréstimo.', [], 500);
+        }
+        mysqli_stmt_bind_param($stmtBusca, "i", $loanId);
+        $buscou = mysqli_stmt_execute($stmtBusca);
+        if (!$buscou) {
+            mysqli_stmt_close($stmtBusca);
+            mysqli_rollback($con);
+            responderJson(false, 'Não foi possível consultar o empréstimo.', [], 500);
+        }
+        $resultadoBusca = mysqli_stmt_get_result($stmtBusca);
+        if (!$resultadoBusca) {
+            mysqli_stmt_close($stmtBusca);
+            mysqli_rollback($con);
+            responderJson(false, 'Não foi possível consultar o empréstimo.', [], 500);
+        }
+        $emp = mysqli_fetch_assoc($resultadoBusca);
+        mysqli_stmt_close($stmtBusca);
+
+        if (!$emp) {
+            mysqli_rollback($con);
+            responderJson(false, 'Empréstimo não encontrado.', [], 404);
+        }
+        if ($emp['status'] === 'Solicitado') {
+            mysqli_rollback($con);
+            responderJson(false, 'Pedidos pendentes não podem ser devolvidos.', [], 409);
+        }
+        if ($emp['status'] === 'Devolvido') {
+            mysqli_rollback($con);
+            responderJson(false, 'Este exemplar já foi devolvido.', [], 409);
+        }
+
+        $stmtUpd = mysqli_prepare($con, "UPDATE emprestimos SET status = 'Devolvido', renovacao_solicitada_at = NULL WHERE id = ? AND status NOT IN ('Devolvido', 'Solicitado')");
+        if (!$stmtUpd) {
+            mysqli_rollback($con);
+            responderJson(false, 'Não foi possível registrar a devolução.', [], 500);
+        }
         mysqli_stmt_bind_param($stmtUpd, "i", $loanId);
-        mysqli_stmt_execute($stmtUpd);
+        $devolveu = mysqli_stmt_execute($stmtUpd) && mysqli_stmt_affected_rows($stmtUpd) === 1;
         mysqli_stmt_close($stmtUpd);
+        if (!$devolveu) {
+            mysqli_rollback($con);
+            responderJson(false, 'Não foi possível registrar a devolução.', [], 500);
+        }
 
         $stmtLivro = mysqli_prepare($con, "UPDATE livros SET estoque = estoque + 1 WHERE id = ?");
+        if (!$stmtLivro) {
+            mysqli_rollback($con);
+            responderJson(false, 'Não foi possível atualizar o estoque após a devolução.', [], 500);
+        }
         mysqli_stmt_bind_param($stmtLivro, "i", $emp['livro_id']);
-        mysqli_stmt_execute($stmtLivro);
+        $atualizouEstoque = mysqli_stmt_execute($stmtLivro) && mysqli_stmt_affected_rows($stmtLivro) === 1;
         mysqli_stmt_close($stmtLivro);
+        if (!$atualizouEstoque || !mysqli_commit($con)) {
+            mysqli_rollback($con);
+            responderJson(false, 'Não foi possível concluir a devolução e atualizar o estoque.', [], 500);
+        }
 
         $novoEstado = getAppState();
         responderJson(true, 'Devolução registrada e estoque atualizado.', ['state' => getPublicClientState($novoEstado)]);

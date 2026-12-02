@@ -147,6 +147,7 @@ function buscarEmprestimos($con, $nivel, $usuarioId)
     $sql = "SELECT e.id, e.livro_id, l.titulo, u.ra,
                    DATE_FORMAT(e.data_emprestimo, '%d/%m/%Y') AS data_fmt,
                    DATE_FORMAT(e.data_devolucao, '%d/%m/%Y') AS devolucao_fmt,
+                   e.renovacao_solicitada_at,
                    e.status
             FROM emprestimos e
             INNER JOIN livros l ON l.id = e.livro_id
@@ -172,6 +173,7 @@ function buscarEmprestimos($con, $nivel, $usuarioId)
             'date'   => $linha['data_fmt'],
             'due'    => $linha['devolucao_fmt'],
             'status' => $linha['status'],
+            'renewalRequested' => $linha['renovacao_solicitada_at'] !== null,
         ];
     }
 

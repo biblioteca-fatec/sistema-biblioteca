@@ -66,6 +66,10 @@ $courses = $state['courses'] ?? [];
           <label for="formBookSynopsis" class="font-bold block mb-1">Sinopse / Descrição</label>
           <input id="formBookSynopsis" type="text" placeholder="Breve resumo acadêmico da obra..." class="w-full p-2 rounded-lg border dark:bg-stone-800 dark:border-stone-700" />
         </div>
+        <div>
+          <label for="formBookPdfUrl" class="font-bold block mb-1">Link do PDF</label>
+          <input id="formBookPdfUrl" type="url" maxlength="2048" placeholder="https://..." class="w-full p-2 rounded-lg border dark:bg-stone-800 dark:border-stone-700" />
+        </div>
         <div class="md:col-span-3 flex flex-wrap gap-2">
           <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-700 text-white font-bold hover:bg-emerald-800 transition">Salvar Obra</button>
           <button type="button" onclick="clearBookForm()" class="px-3 py-2 rounded-lg bg-stone-200 dark:bg-stone-800 font-semibold hover:opacity-90 transition">Limpar</button>
@@ -116,6 +120,7 @@ $courses = $state['courses'] ?? [];
           <option value="COM">Com exemplares disponíveis</option>
           <option value="SEM">Sem exemplares (estoque 0)</option>
         </select>
+        
       </div>
       <div>
         <label for="acervoSort" class="font-bold block mb-1">Ordenar por</label>
@@ -125,7 +130,7 @@ $courses = $state['courses'] ?? [];
             <option value="category">Prateleira</option>
             <option value="course">Curso</option>
             <option value="format">Formato</option>
-            <option value="loans">Empréstimos</option>
+            <option value="loans" selected>Empréstimos</option>
             <option value="rating">Nota</option>
             <option value="stock">Estoque</option>
           </select>
@@ -140,23 +145,11 @@ $courses = $state['courses'] ?? [];
           <option value="50">50</option>
           <option value="100">100</option>
         </select>
-        <label for="formBookPdfUrl" class="font-bold block mb-1">Link do PDF</label>
-        <input id="formBookPdfUrl" type="url" maxlength="2048" placeholder="https://..." class="w-full p-2 rounded-lg border dark:bg-stone-800 dark:border-stone-700" />
+        
       </div>
-      <div class="md:col-span-1">
-        <label for="formBookSynopsis" class="font-bold block mb-1">Sinopse / Descrição</label>
-        <input id="formBookSynopsis" type="text" placeholder="Breve resumo acadêmico da obra..." class="w-full p-2 rounded-lg border dark:bg-stone-800 dark:border-stone-700" />
-      </div>
-      <div class="md:col-span-3 flex flex-wrap gap-2">
-        <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-700 text-white font-bold hover:bg-emerald-800 transition">Salvar Obra</button>
-        <button type="button" onclick="clearBookForm()" class="px-3 py-2 rounded-lg bg-stone-200 dark:bg-stone-800 font-semibold hover:opacity-90 transition">Limpar</button>
-      </div>
-    </div>
-    <div class="flex justify-end mb-3">
-      <button type="button" onclick="limparFiltrosAcervo()" class="text-[11px] font-semibold text-[#b21e23] dark:text-red-300 hover:underline">Limpar filtros</button>
     </div>
 
-    <div class="overflow-x-auto">
+    <div class="overflow-x-auto mt-10">
       <table class="gestao-report-table w-full text-left text-xs">
         <thead class="bg-[#efe7d8] dark:bg-stone-800 font-bold uppercase cursor-pointer">
           <tr>
