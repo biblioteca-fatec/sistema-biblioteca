@@ -258,7 +258,7 @@ if ($livro) {
 
               <button type="button" onclick="saveToCollectionPage()" class="w-full py-2.5 px-4 rounded-xl bg-[#fbf8f2] dark:bg-stone-800 border border-[#d6c7ae] dark:border-stone-700 font-semibold hover:border-[#4a3723] transition flex items-center justify-center gap-2">
                 <span>🔖</span>
-                <span>Salvar nas Coleções</span>
+                <span>Salvar na coleção</span>
               </button>
 
               <button type="button" onclick="shareNoDownloadPage()" class="w-full py-2 px-3 rounded-xl text-stone-600 dark:text-stone-300 hover:underline text-center font-medium">

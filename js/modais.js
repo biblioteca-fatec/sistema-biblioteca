@@ -84,6 +84,26 @@ async function reserveBook() {
   }
 }
 
+function saveToCollection() {
+  const livro = (appState.books || []).find(item => Number(item.id) === Number(selectedBookId));
+  if (!livro) return;
+
+  openCollectionPicker(appState.collections || [], livro.id, async collectionId => {
+    try {
+      const payload = await anexarSenhaConfirmacao('add_to_collection', {
+        bookId: livro.id,
+        collectionId,
+      });
+      const res = await apiRequest('add_to_collection', payload);
+      if (typeof renderShelf === 'function') renderShelf();
+      openBookModal(livro.id);
+      showToast(res.message, 'success');
+    } catch (erro) {
+      showToast(erro.message, 'error');
+    }
+  });
+}
+
 function setModalTab(aba) {
   document.getElementById('modalTabInfo').classList.toggle('hidden', aba !== 'info');
   document.getElementById('modalTabReader').classList.toggle('hidden', aba !== 'reader');

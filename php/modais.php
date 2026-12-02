@@ -31,7 +31,7 @@ $currentUser = getCurrentUser($state);
           <div id="modalCoverBox" class="relative w-44 h-60 rounded-xl shadow-lg overflow-hidden flex flex-col justify-between p-4 text-white"></div>
           <div class="mt-4 w-full space-y-2 text-xs">
             <button type="button" id="reserveBookBtn" onclick="reserveBook()" class="w-full py-2.5 rounded-xl bg-[#4a3723] text-white font-bold hover:opacity-90 transition">📅 Pedir livro físico</button>
-            <button type="button" onclick="saveToCollection()" class="w-full py-2 rounded-xl bg-[#efe7d8] dark:bg-stone-800 font-semibold hover:opacity-90 transition">⭐ Salvar nas Coleções</button>
+            <button type="button" onclick="saveToCollection()" class="w-full py-2 rounded-xl bg-[#efe7d8] dark:bg-stone-800 font-semibold hover:opacity-90 transition">⭐ Salvar na coleção</button>
             <button type="button" onclick="shareNoDownload()" class="w-full py-2 rounded-xl border border-[#d6c7ae] dark:border-stone-700 font-semibold hover:bg-[#f3eadc] dark:hover:bg-stone-800 transition">🔗 Compartilhar Leitura (Sem Download)</button>
           </div>
         </div>
