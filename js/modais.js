@@ -21,13 +21,29 @@ function openBookModal(id) {
   document.getElementById('modalFormat').textContent = livro.format;
   document.getElementById('modalSynopsis').textContent = livro.synopsis;
 
-  // Atualiza botão de reserva conforme o estoque
+  // Atualiza botão conforme estoque e empréstimos do usuário atual
   const btnReserva = document.getElementById('reserveBookBtn');
   const semEstoque = Number(livro.stock) <= 0;
-  btnReserva.disabled = semEstoque;
-  btnReserva.classList.toggle('opacity-50', semEstoque);
-  btnReserva.classList.toggle('cursor-not-allowed', semEstoque);
-  btnReserva.textContent = semEstoque ? '📅 Sem Exemplar Físico Disponível' : '📅 Reservar Exemplar Físico';
+  const raAtual = (appState.currentUser || {}).ra;
+  const emprestimoAtual = (appState.loans || []).find(emp =>
+    Number(emp.bookId) === Number(livro.id) && emp.ra === raAtual && emp.status !== 'Devolvido'
+  );
+  const aguardandoAprovacao = emprestimoAtual && emprestimoAtual.status === 'Solicitado';
+  const livroDigital = livro.format !== 'FÍSICO';
+  btnReserva.disabled = livroDigital || semEstoque || Boolean(emprestimoAtual);
+  btnReserva.classList.toggle('opacity-50', btnReserva.disabled);
+  btnReserva.classList.toggle('cursor-not-allowed', btnReserva.disabled);
+  btnReserva.textContent = aguardandoAprovacao
+    ? '📅 Pedido aguardando aprovação'
+    : emprestimoAtual
+      ? '📅 Você já possui este exemplar'
+      : livroDigital
+        ? '📅 Sem exemplar físico'
+        : semEstoque
+          ? '📅 Sem Exemplar Físico Disponível'
+          : Number(appState.currentRole) === 1
+            ? '📅 Pedir livro físico'
+            : '📅 Reservar Exemplar Físico';
 
   // Mostra capa ou card colorido padrão
   const coverBox = document.getElementById('modalCoverBox');
@@ -52,6 +68,20 @@ function openBookModal(id) {
 function closeBookModal() {
   stopAudioTimer();
   document.getElementById('bookModal').classList.add('hidden');
+}
+
+async function reserveBook() {
+  if (!selectedBookId) return;
+
+  const bookId = selectedBookId;
+  try {
+    const res = await apiRequest('reserve_book', { bookId });
+    if (typeof renderShelf === 'function') renderShelf();
+    openBookModal(bookId);
+    showToast(res.message, 'success');
+  } catch (erro) {
+    showToast(erro.message, 'error');
+  }
 }
 
 function setModalTab(aba) {

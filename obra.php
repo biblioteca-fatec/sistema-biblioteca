@@ -114,6 +114,18 @@ if ($livro) {
       <?php else: ?>
         <?php
           $semEstoque = (int) $livro['stock'] <= 0;
+          $livroDigital = $livro['format'] !== 'FÍSICO';
+          $emprestimoAtual = null;
+          foreach ($state['loans'] ?? [] as $emprestimo) {
+              if ((int) $emprestimo['bookId'] === (int) $livro['id']
+                  && $emprestimo['ra'] === $currentUser['ra']
+                  && $emprestimo['status'] !== 'Devolvido') {
+                  $emprestimoAtual = $emprestimo;
+                  break;
+              }
+          }
+          $pedidoPendente = $emprestimoAtual && $emprestimoAtual['status'] === 'Solicitado';
+          $reservaDesabilitada = $livroDigital || $semEstoque || (bool) $emprestimoAtual;
           $cursoNome = $cursos[$livro['course']] ?? $livro['course'];
         ?>
 
@@ -224,10 +236,10 @@ if ($livro) {
                 type="button"
                 id="reserveBookPageBtn"
                 onclick="reserveBookPage()"
-                <?= $semEstoque ? 'disabled' : '' ?>
-                class="w-full py-3 px-4 rounded-xl bg-[#b21e23] text-white font-bold hover:opacity-90 transition flex items-center justify-center gap-2 shadow <?= $semEstoque ? 'opacity-50 cursor-not-allowed' : '' ?>">
+                <?= $reservaDesabilitada ? 'disabled' : '' ?>
+                class="w-full py-3 px-4 rounded-xl bg-[#b21e23] text-white font-bold hover:opacity-90 transition flex items-center justify-center gap-2 shadow <?= $reservaDesabilitada ? 'opacity-50 cursor-not-allowed' : '' ?>">
                 <span>📅</span>
-                <span><?= $semEstoque ? 'Sem Exemplar Disponível' : 'Reservar Exemplar Físico' ?></span>
+                <span><?= $pedidoPendente ? 'Pedido aguardando aprovação' : ($emprestimoAtual ? 'Você já possui este exemplar' : ($livroDigital ? 'Sem exemplar físico' : ($semEstoque ? 'Sem Exemplar Disponível' : ($currentUser['role'] === 1 ? 'Pedir livro físico' : 'Reservar Exemplar Físico')))) ?></span>
               </button>
 
               <div class="text-center text-[11px] text-stone-500 dark:text-stone-400">ou</div>
@@ -368,7 +380,7 @@ if ($livro) {
           <h2 class="font-bold text-base mb-2">Perguntas Frequentes</h2>
           <details class="p-3 rounded-xl bg-[#f2eadc] dark:bg-stone-900 border border-[#e5dccb] dark:border-stone-800">
             <summary class="font-bold cursor-pointer">Como funciona a reserva de exemplar físico na Fatec?</summary>
-            <p class="text-stone-600 dark:text-stone-300 mt-2">Ao clicar em "Reservar Exemplar Físico", o livro fica reservado no seu RA e aparece na aba Empréstimos da página inicial com a data de devolução.</p>
+            <p class="text-stone-600 dark:text-stone-300 mt-2">Ao pedir um exemplar físico, a solicitação aparece na aba Empréstimos e aguarda aprovação da bibliotecária. Após a aprovação, o empréstimo fica ativo e o aluno pode pedir renovação pela mesma aba.</p>
           </details>
         </section>
 

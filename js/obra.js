@@ -114,6 +114,12 @@ function syncBookStats() {
   const revCountEl = document.getElementById('bookReviewCountText');
   const badgeEl = document.getElementById('bookStatusBadge');
   const reserveBtn = document.getElementById('reserveBookPageBtn');
+  const raAtual = (appState.currentUser || {}).ra;
+  const emprestimoAtual = (appState.loans || []).find(emp =>
+    Number(emp.bookId) === Number(livro.id) && emp.ra === raAtual && emp.status !== 'Devolvido'
+  );
+  const aguardandoAprovacao = emprestimoAtual && emprestimoAtual.status === 'Solicitado';
+  const livroDigital = livro.format !== 'FÍSICO';
 
   if (stockEl) stockEl.textContent = livro.stock + ' unid.';
   if (loansEl) loansEl.textContent = livro.loans;
@@ -126,12 +132,21 @@ function syncBookStats() {
   }
 
   if (reserveBtn) {
-    reserveBtn.disabled = semEstoque;
-    reserveBtn.classList.toggle('opacity-50', semEstoque);
-    reserveBtn.classList.toggle('cursor-not-allowed', semEstoque);
-    reserveBtn.innerHTML = semEstoque
-      ? '<span>📅</span><span>Sem Exemplar Disponível</span>'
-      : '<span>📅</span><span>Reservar Exemplar Físico</span>';
+    reserveBtn.disabled = livroDigital || semEstoque || Boolean(emprestimoAtual);
+    reserveBtn.classList.toggle('opacity-50', reserveBtn.disabled);
+    reserveBtn.classList.toggle('cursor-not-allowed', reserveBtn.disabled);
+    const textoReserva = aguardandoAprovacao
+      ? 'Pedido aguardando aprovação'
+      : emprestimoAtual
+        ? 'Você já possui este exemplar'
+        : livroDigital
+          ? 'Sem exemplar físico'
+          : semEstoque
+            ? 'Sem Exemplar Disponível'
+            : Number(appState.currentRole) === 1
+              ? 'Pedir livro físico'
+              : 'Reservar Exemplar Físico';
+    reserveBtn.innerHTML = `<span>📅</span><span>${textoReserva}</span>`;
   }
 
   const statRating = document.getElementById('statRating');
