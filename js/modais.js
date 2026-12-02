@@ -229,11 +229,6 @@ function renderReviews() {
   `).join('');
 }
 
-function toggleLibrasWidget() {
-  const widget = document.getElementById('vlibrasWidget');
-  if (widget) widget.classList.toggle('hidden');
-}
-
 function openAuthModal() {
   closeAllPopovers();
   const feedback = document.getElementById('authFeedback');

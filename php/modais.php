@@ -8,18 +8,6 @@ $currentUser = getCurrentUser($state);
 ?>
 <link rel="stylesheet" href="<?= e($cssBase) ?>modais.css">
 
-<!-- WIDGET FLUTUANTE VLIBRAS -->
-<div id="vlibrasWidget" class="vlibras-widget hidden fixed bottom-4 left-24 w-64 bg-blue-900 text-white rounded-2xl shadow-2xl p-4 z-50 border border-blue-400/40">
-  <div class="flex items-center justify-between mb-2">
-    <span class="font-bold text-xs">🤟 Acessibilidade VLibras</span>
-    <button type="button" onclick="toggleLibrasWidget()" class="text-xs bg-blue-800 px-2 py-0.5 rounded hover:bg-blue-700">✕</button>
-  </div>
-  <div class="bg-blue-950 rounded-xl p-3 text-center">
-    <div class="text-3xl mb-1">🧑‍🏫👋</div>
-    <p class="text-[11px] text-blue-100">Tradução em Libras ativada para leitura e navegação na Biblioteca Fatec Araraquara.</p>
-  </div>
-</div>
-
 <!-- MODAL DE DETALHES DO LIVRO + LEITOR PDF, GRIFO, DICIONÁRIO E AUDIOBOOK -->
 <div id="bookModal" onclick="handleBackdropClick(event, 'bookModal', closeBookModal)" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-3 md:p-5">
   <div class="modal-card bg-[#fbf8f2] dark:bg-[#1b1815] w-full max-w-5xl max-h-[92vh] rounded-3xl shadow-2xl border border-[#d6c7ae] dark:border-stone-700 flex flex-col overflow-hidden">
