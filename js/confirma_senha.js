@@ -15,6 +15,8 @@ const ACOES_COM_SENHA = {
   create_collection: 'criar a coleção',
   add_to_collection: 'salvar na coleção',
   remove_from_collection: 'remover da coleção',
+  rename_collection: 'renomear a coleção',
+  delete_collection: 'excluir a coleção',
   add_review: 'publicar a avaliação',
   add_highlight: 'salvar o grifo',
   submit_support: 'enviar o chamado',

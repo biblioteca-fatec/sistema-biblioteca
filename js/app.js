@@ -13,9 +13,6 @@ let onlyTopRated = false;
 let activeTab = 'estantes';
 let selectedBookId = null;
 let isTranslated = false;
-let isPlayingAudio = false;
-let audioSeconds = 220; // 03:40
-let audioTimerId = null;
 let sortState = { key: 'loans', asc: false };
 
 // Evita que textos digitados virem HTML malicioso (proteção XSS)
