@@ -113,18 +113,39 @@ function renderShelf() {
       cardsHtml += criarCardLivroHtml(livro, largura, altura);
     }
 
+          const iconesCategorias = {
+      'Programação Web': '▣', 
+      'Banco de Dados & SQL': '▤',
+      'Engenharia de Software': '⚙',
+      'Gestão de Negócios': '▥',
+      'TCCs & Artigos': '▤'
+    };
+
+    const icone = iconesCategorias[cat] || '▤';
+
     html += `
       <div class="shelf-row-cavity pt-5 px-4 md:px-6">
-        <div class="flex items-end gap-4 md:gap-5 overflow-x-auto pb-1.5">
-          <button type="button" onclick="setShelfCategory(${escapeHtml(JSON.stringify(cat))})"
-            aria-pressed="${activeCategory === cat}" aria-label="Filtrar por ${escapeHtml(cat)}" title="Filtrar por ${escapeHtml(cat)}"
-            class="shelf-category-card shrink-0 w-28 sm:w-32 mb-4 cursor-pointer bg-white/95 dark:bg-stone-900/95 rounded-2xl p-3 shadow-md border border-[#e3d7c3] dark:border-stone-700 text-center transition hover:-translate-y-0.5">
-            <p class="text-[11px] font-extrabold text-[#2c251e] dark:text-stone-100">${escapeHtml(cat)}</p>
-            <span class="inline-block mt-2 px-2.5 py-0.5 rounded-full bg-[#7a5c3c] text-white text-[10px] font-bold">${livrosDaPrateleira.length} obra(s)</span>
-            <span class="block mt-1 text-[9px] font-semibold text-stone-500 dark:text-stone-400">${activeCategory === cat ? 'Categoria selecionada' : 'Filtrar categoria'}</span>
+
+        <div class="shelf-heading">
+          <h2 class="shelf-title">
+            <span aria-hidden="true">${icone}</span>
+            ${escapeHtml(cat)}
+          </h2>
+
+          <button
+            type="button"
+            onclick="setShelfCategory(${escapeHtml(JSON.stringify(cat))})"
+            class="shelf-view-all"
+            aria-label="Ver todos os livros de ${escapeHtml(cat)}"
+          >
+            Ver todos <span aria-hidden="true">→</span>
           </button>
-          <div class="flex items-end gap-4">${cardsHtml}</div>
         </div>
+
+        <div class="flex items-end gap-4 md:gap-5 overflow-x-auto pb-3">
+          ${cardsHtml}
+        </div>
+
         <div class="wood-plank w-full mb-3"></div>
       </div>`;
   }

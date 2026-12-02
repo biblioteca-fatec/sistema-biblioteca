@@ -1,27 +1,52 @@
+
 <?php
 if (!isset($state)) {
     require_once __DIR__ . '/config.php';
     $state = getAppState();
 }
+
 $cssBase = getCssBase(__FILE__);
 $currentRole = (int) ($state['currentRole'] ?? 1);
 $activeLoansCount = countActiveLoans($state);
 ?>
+
 <link rel="stylesheet" href="<?= e($cssBase) ?>sidebar.css">
 
-<!-- SIDEBAR ESQUERDA (Logo FATEC ARA e ícones de navegação) -->
-<aside class="sidebar-panel w-[74px] sm:w-[84px] shrink-0 bg-[#fbf8f2] dark:bg-[#1b1815] border-r border-[#e5dccb] dark:border-stone-800 flex flex-col items-center py-3.5 justify-between z-30">
+<!-- SIDEBAR ESQUERDA -->
+<aside class="sidebar-panel w-[150px] sm:w-[140px] shrink-0 bg-[#fbf8f2] dark:bg-[#1b1815] border-r border-[#e5dccb] dark:border-stone-800 flex flex-col items-center py-3.5 justify-between z-30">
+
   <div class="flex flex-col items-center gap-4 w-full">
-    <!-- Logo FATEC ARA -->
-    <button type="button" onclick="resetShelfFiltersAndShow()" title="Voltar para Estantes" class="fatec-logo-btn w-12 h-12 rounded-xl bg-[#b21e23] text-white flex flex-col items-center justify-center shadow-md hover:opacity-95 transition">
-      <span class="font-extrabold text-[11px] tracking-tight leading-none">FATEC</span>
-      <span class="text-[8px] font-semibold tracking-widest opacity-85 mt-0.5">ARA</span>
+
+    <!-- LOGO OFICIAL FATEC -->
+    <button
+      type="button"
+      onclick="resetShelfFiltersAndShow()"
+      title="Voltar para Estantes"
+      class="cps_logo-btn w-full max-w-[110px] px-2 flex items-center justify-center hover:opacity-90 transition"
+    >
+      <img
+        src="img/cps_logo.png"
+        alt="Fatec - Faculdade de Tecnologia"
+        class="w-full h-auto object-contain relative -top-1 -left-1"
+      >
     </button>
 
-    <!-- Itens de Navegação -->
-    <nav class="flex flex-col items-center gap-1.5 w-full px-1.5 mt-1" aria-label="Menu principal">
-      <button type="button" onclick="switchTab('estantes')" id="side-estantes" class="side-nav-btn is-active w-full py-2 rounded-xl flex flex-col items-center justify-center gap-1 transition">
-        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path d="M9 4.804A7.968 7.968 0 005.5 4c-1.255 0-2.443.29-3.5.804v10A7.969 7.969 0 015.5 14c1.669 0 3.218.51 4.5 1.385A7.962 7.962 0 0114.5 14c1.255 0 2.443.29 3.5.804v-10A7.968 7.968 0 0014.5 4c-1.255 0-2.443.29-3.5.804V12a1 1 0 11-2 0V4.804z"/></svg>
+    <!-- ITENS DE NAVEGAÇÃO -->
+    <nav
+      class="flex flex-col items-center gap-1.5 w-full px-2 mt-1"
+      aria-label="Menu principal"
+    >
+
+      <!-- ESTANTES -->
+      <button
+        type="button"
+        onclick="switchTab('estantes')"
+        id="side-estantes"
+        class="side-nav-btn is-active w-full py-2 rounded-xl flex flex-col items-center justify-center gap-1 transition"
+      >
+        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+          <path d="M9 4.804A7.968 7.968 0 005.5 4c-1.255 0-2.443.29-3.5.804v10A7.969 7.969 0 015.5 14c1.669 0 3.218.51 4.5 1.385A7.962 7.962 0 0114.5 14c1.255 0 2.443.29 3.5.804v-10A7.968 7.968 0 0014.5 4c-1.255 0-2.443.29-3.5.804V12a1 1 0 11-2 0V4.804z"/>
+        </svg>
         <span class="text-[10px] leading-tight text-center">Estantes</span>
       </button>
 
@@ -30,16 +55,40 @@ $activeLoansCount = countActiveLoans($state);
         <span class="text-[10px] leading-tight text-center">Coleções</span>
       </button>
 
-      <button type="button" onclick="switchTab('emprestimos')" id="side-emprestimos" class="side-nav-btn relative w-full py-2 rounded-xl flex flex-col items-center justify-center gap-1 transition">
-        <span id="loanBadgeCount" class="loan-badge <?= $activeLoansCount === 0 ? 'hidden' : '' ?>"><?= $activeLoansCount ?></span>
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-        <span class="text-[10px] leading-tight text-center">Empréstimos</span>
+      <!-- EMPRÉSTIMOS -->
+      <button
+        type="button"
+        onclick="switchTab('emprestimos')"
+        id="side-emprestimos"
+        class="side-nav-btn relative w-full py-2 rounded-xl flex flex-col items-center justify-center gap-1 transition"
+      >
+        <span
+          id="loanBadgeCount"
+          class="loan-badge <?= $activeLoansCount === 0 ? 'hidden' : '' ?>"
+        >
+          <?= $activeLoansCount ?>
+        </span>
+
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        <span class="text-[10px] leading-tight text-center">Meus Empréstimos</span>
       </button>
 
-      <button type="button" onclick="switchTab('suporte')" id="side-suporte" class="side-nav-btn w-full py-2 rounded-xl flex flex-col items-center justify-center gap-1 transition">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
-        <span class="text-[10px] leading-tight text-center">Suporte</span>
-      </button>
+      <!-- SUPORTE -->
+     <button
+    type="button"
+    onclick="switchTab('suporte')"
+    id="side-suporte"
+    class="side-nav-btn w-full py-2 rounded-xl flex flex-col items-center justify-center gap-1 transition"
+>
+    <svg class="w-5 h-5" fill="none" stroke="currentColor"
+        stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round"
+            d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+    </svg>
+    <span class="text-[10px] leading-tight text-center">Ajuda e Suporte</span>
+</button>
 
       <!-- Botão Gestão (Visível para Nível 2 Bibliotecário e Nível 3 Admin) -->
       <button type="button" onclick="switchTab('gestao')" id="side-gestao" title="Gestão de livros" class="<?= $currentRole < 2 ? 'hidden ' : '' ?>side-nav-btn side-nav-gestao w-full py-2 rounded-xl flex flex-col items-center justify-center gap-1 transition">
@@ -58,12 +107,18 @@ $activeLoansCount = countActiveLoans($state);
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
         <span class="text-[10px] leading-tight text-center">Perfil</span>
       </button>
+
     </nav>
   </div>
 
-  <!-- Rodapé Sidebar: Acessibilidade VLibras -->
-  <button type="button" onclick="toggleLibrasWidget()" title="Acessibilidade em Libras (VLibras)" class="libras-trigger-btn w-11 h-11 rounded-xl bg-blue-600 text-white flex flex-col items-center justify-center shadow hover:bg-blue-700 transition">
-    <span class="text-base leading-none">🤟</span>
-    <span class="text-[8px] font-bold mt-0.5">Libras</span>
-  </button>
+  <!-- IMAGEM DECORATIVA DE LIVROS NO RODAPÉ DA SIDEBAR -->
+<div class="sidebar-books-decoration">
+    <img
+        src="img/livros.png"
+        alt="Pilha de livros"
+          class="w-full h-auto object-contain"
+    >
+</div>
+
+
 </aside>
