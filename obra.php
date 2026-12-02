@@ -239,7 +239,7 @@ if ($livro) {
                 <?= $reservaDesabilitada ? 'disabled' : '' ?>
                 class="w-full py-3 px-4 rounded-xl bg-[#b21e23] text-white font-bold hover:opacity-90 transition flex items-center justify-center gap-2 shadow <?= $reservaDesabilitada ? 'opacity-50 cursor-not-allowed' : '' ?>">
                 <span>📅</span>
-                <span><?= $pedidoPendente ? 'Pedido aguardando aprovação' : ($emprestimoAtual ? 'Você já possui este exemplar' : ($livroDigital ? 'Sem exemplar físico' : ($semEstoque ? 'Sem Exemplar Disponível' : ($currentUser['role'] === 1 ? 'Pedir livro físico' : 'Reservar Exemplar Físico')))) ?></span>
+                <span><?= $pedidoPendente ? 'Pedido aguardando aprovação' : ($emprestimoAtual ? 'Estoque esgotado no momento' : ($livroDigital ? 'Sem exemplar físico' : ($semEstoque ? 'Estoque esgotado no momento' : ($currentUser['role'] === 1 ? 'Pedir livro físico' : 'Reservar Exemplar Físico')))) ?></span>
               </button>
 
               <div class="text-center text-[11px] text-stone-500 dark:text-stone-400">ou</div>
@@ -258,7 +258,7 @@ if ($livro) {
 
               <button type="button" onclick="saveToCollectionPage()" class="w-full py-2.5 px-4 rounded-xl bg-[#fbf8f2] dark:bg-stone-800 border border-[#d6c7ae] dark:border-stone-700 font-semibold hover:border-[#4a3723] transition flex items-center justify-center gap-2">
                 <span>🔖</span>
-                <span>Salvar nas Coleções</span>
+                <span>Salvar na coleção</span>
               </button>
 
               <button type="button" onclick="shareNoDownloadPage()" class="w-full py-2 px-3 rounded-xl text-stone-600 dark:text-stone-300 hover:underline text-center font-medium">

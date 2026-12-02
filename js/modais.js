@@ -36,7 +36,7 @@ function openBookModal(id) {
   btnReserva.textContent = aguardandoAprovacao
     ? '📅 Pedido aguardando aprovação'
     : emprestimoAtual
-      ? '📅 Você já possui este exemplar'
+      ? '📅 Estoque esgotado no momento'
       : livroDigital
         ? '📅 Sem exemplar físico'
         : semEstoque
@@ -82,6 +82,26 @@ async function reserveBook() {
   } catch (erro) {
     showToast(erro.message, 'error');
   }
+}
+
+function saveToCollection() {
+  const livro = (appState.books || []).find(item => Number(item.id) === Number(selectedBookId));
+  if (!livro) return;
+
+  openCollectionPicker(appState.collections || [], livro.id, async collectionId => {
+    try {
+      const payload = await anexarSenhaConfirmacao('add_to_collection', {
+        bookId: livro.id,
+        collectionId,
+      });
+      const res = await apiRequest('add_to_collection', payload);
+      if (typeof renderShelf === 'function') renderShelf();
+      openBookModal(livro.id);
+      showToast(res.message, 'success');
+    } catch (erro) {
+      showToast(erro.message, 'error');
+    }
+  });
 }
 
 function setModalTab(aba) {

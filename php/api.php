@@ -695,19 +695,30 @@ switch ($acao) {
     case 'add_to_collection':
         $bookId = (int) ($dados['bookId'] ?? 0);
         $colId  = (int) ($dados['collectionId'] ?? 0);
-
-        // Descobre o nome da coleção alvo (ou cria "Minhas Leituras")
-        $nomeColecao = 'Minhas Leituras';
-        if ($colId > 0) {
-            $stmtNome = mysqli_prepare($con, "SELECT nome FROM colecoes WHERE id = ? AND usuario_id = ? LIMIT 1");
-            mysqli_stmt_bind_param($stmtNome, "ii", $colId, $usuarioId);
-            mysqli_stmt_execute($stmtNome);
-            $linha = mysqli_fetch_assoc(mysqli_stmt_get_result($stmtNome));
-            mysqli_stmt_close($stmtNome);
-            if ($linha) {
-                $nomeColecao = $linha['nome'];
-            }
+        if ($bookId <= 0 || $colId <= 0) {
+            responderJson(false, 'Selecione uma obra e uma coleção válidas.', [], 400);
         }
+
+        $stmtNome = mysqli_prepare($con, "SELECT nome FROM colecoes WHERE id = ? AND usuario_id = ? LIMIT 1");
+        if (!$stmtNome) {
+            responderJson(false, 'Não foi possível validar a coleção selecionada.', [], 500);
+        }
+        mysqli_stmt_bind_param($stmtNome, "ii", $colId, $usuarioId);
+        if (!mysqli_stmt_execute($stmtNome)) {
+            mysqli_stmt_close($stmtNome);
+            responderJson(false, 'Não foi possível validar a coleção selecionada.', [], 500);
+        }
+        $resultadoNome = mysqli_stmt_get_result($stmtNome);
+        if (!$resultadoNome) {
+            mysqli_stmt_close($stmtNome);
+            responderJson(false, 'Não foi possível validar a coleção selecionada.', [], 500);
+        }
+        $linha = mysqli_fetch_assoc($resultadoNome);
+        mysqli_stmt_close($stmtNome);
+        if (!$linha) {
+            responderJson(false, 'A coleção selecionada não foi encontrada para este usuário.', [], 404);
+        }
+        $nomeColecao = $linha['nome'];
 
         // Verifica se o livro já está nessa coleção
         $stmtCheck = mysqli_prepare($con, "SELECT id FROM colecoes WHERE usuario_id = ? AND nome = ? AND livro_id = ?");

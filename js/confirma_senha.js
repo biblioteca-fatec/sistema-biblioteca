@@ -26,6 +26,71 @@ function acaoPedeSenha(action) {
   return Object.prototype.hasOwnProperty.call(ACOES_COM_SENHA, action);
 }
 
+function openCollectionPicker(collections, bookId, onSelect) {
+  const overlay = document.createElement('div');
+  overlay.id = 'collectionPickerModal';
+  overlay.className = 'fixed inset-0 z-[80] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+  overlay.setAttribute('aria-labelledby', 'collectionPickerTitle');
+  overlay.innerHTML = `
+    <div class="w-full max-w-md bg-[#fbf8f2] dark:bg-[#1b1815] text-[#2c251e] dark:text-stone-100 rounded-2xl border border-[#d6c7ae] dark:border-stone-700 shadow-2xl p-5 space-y-3 text-xs">
+      <h3 id="collectionPickerTitle" class="text-base font-bold">Escolha uma coleção</h3>
+      <p class="text-stone-500 dark:text-stone-400">Selecione onde deseja salvar esta obra.</p>
+      <div data-collection-list class="max-h-64 overflow-y-auto space-y-2"></div>
+      <div class="flex justify-end pt-1">
+        <button type="button" data-close-collection-picker class="px-3.5 py-2 rounded-lg bg-stone-200 dark:bg-stone-800 font-semibold hover:opacity-90 transition">Fechar</button>
+      </div>
+    </div>`;
+
+  const list = overlay.querySelector('[data-collection-list]');
+  const disponiveis = (Array.isArray(collections) ? collections : [])
+    .filter(colecao => colecao && Number(colecao.id) > 0 && typeof colecao.name === 'string');
+
+  if (disponiveis.length === 0) {
+    const vazio = document.createElement('p');
+    vazio.className = 'py-3 text-stone-500 dark:text-stone-400';
+    vazio.textContent = 'Você ainda não criou nenhuma coleção. Crie uma na aba Coleções.';
+    list.appendChild(vazio);
+  } else {
+    for (const colecao of disponiveis) {
+      const jaSalva = Array.isArray(colecao.ids) && colecao.ids.some(id => Number(id) === Number(bookId));
+      const botao = document.createElement('button');
+      botao.type = 'button';
+      botao.disabled = jaSalva;
+      botao.className = 'w-full text-left px-3.5 py-2.5 rounded-xl border border-[#dfd5c3] dark:border-stone-700 bg-white dark:bg-stone-900 font-semibold hover:border-[#4a3723] dark:hover:border-amber-400 transition disabled:opacity-60 disabled:cursor-not-allowed';
+      botao.textContent = jaSalva ? `${colecao.name} • Obra já salva` : colecao.name;
+      botao.addEventListener('click', () => {
+        fechar();
+        onSelect(Number(colecao.id));
+      });
+      list.appendChild(botao);
+    }
+  }
+
+  function fechar() {
+    document.removeEventListener('keydown', aoApertarTecla, true);
+    overlay.remove();
+  }
+
+  function aoApertarTecla(event) {
+    if (event.key === 'Escape') {
+      event.stopImmediatePropagation();
+      event.preventDefault();
+      fechar();
+    }
+  }
+
+  overlay.querySelector('[data-close-collection-picker]').addEventListener('click', fechar);
+  overlay.addEventListener('mousedown', event => {
+    if (event.target === overlay) fechar();
+  });
+  document.addEventListener('keydown', aoApertarTecla, true);
+  document.body.appendChild(overlay);
+  const primeiraOpcao = list.querySelector('button:not(:disabled)');
+  (primeiraOpcao || overlay.querySelector('[data-close-collection-picker]')).focus();
+}
+
 // Abre a janela e devolve a senha digitada (ou null se o usuário cancelar)
 function pedirSenhaConfirmacao(action) {
   return new Promise(resolve => {

@@ -146,7 +146,7 @@ function syncBookStats() {
     const textoReserva = aguardandoAprovacao
       ? 'Pedido aguardando aprovação'
       : emprestimoAtual
-        ? 'Você já possui este exemplar'
+        ? 'Estoque esgotado no momento'
         : livroDigital
           ? 'Sem exemplar físico'
           : semEstoque
@@ -280,13 +280,14 @@ async function saveToCollectionPage() {
   const livro = getBook();
   if (!livro) return;
 
-  const colId = (appState.collections && appState.collections[0]) ? appState.collections[0].id : 0;
-  try {
-    const res = await apiRequest('add_to_collection', { bookId: livro.id, collectionId: colId });
-    showToast(res.message, 'success');
-  } catch (erro) {
-    showToast(erro.message, 'error');
-  }
+  openCollectionPicker(appState.collections || [], livro.id, async collectionId => {
+    try {
+      const res = await apiRequest('add_to_collection', { bookId: livro.id, collectionId });
+      showToast(res.message, 'success');
+    } catch (erro) {
+      showToast(erro.message, 'error');
+    }
+  });
 }
 
 function shareNoDownloadPage() {
