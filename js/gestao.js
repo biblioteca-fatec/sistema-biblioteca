@@ -15,6 +15,7 @@ async function saveBookForm(event) {
   formData.append('format', document.getElementById('formBookFormat').value);
   formData.append('stock', document.getElementById('formBookStock').value || '0');
   formData.append('synopsis', document.getElementById('formBookSynopsis').value.trim());
+  formData.append('pdfUrl', document.getElementById('formBookPdfUrl').value.trim());
 
   const arquivo = document.getElementById('formBookCover').files[0];
   if (arquivo) {
@@ -45,6 +46,7 @@ function editBookItem(id) {
   document.getElementById('formBookFormat').value = livro.format;
   document.getElementById('formBookStock').value = livro.stock;
   document.getElementById('formBookSynopsis').value = livro.synopsis || '';
+  document.getElementById('formBookPdfUrl').value = livro.pdfUrl || '';
   document.getElementById('formEditIndicator').classList.remove('hidden');
 
   document.getElementById('bookCrudForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -84,6 +86,7 @@ function clearBookForm() {
   document.getElementById('formBookStock').value = 3;
   document.getElementById('formBookCover').value = '';
   document.getElementById('formBookSynopsis').value = '';
+  document.getElementById('formBookPdfUrl').value = '';
   document.getElementById('formEditIndicator').classList.add('hidden');
 }
 

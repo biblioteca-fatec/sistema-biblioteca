@@ -100,6 +100,7 @@ function buscarLivros($con)
                 'rating'    => (float) $linha['nota'],
                 'bg'        => $linha['cor_capa'],
                 'cover'     => $linha['imagem_capa'] ?? '',
+                'pdfUrl'    => $linha['pdf_url'] ?? '',
                 'synopsis'  => $sinopse,
                 'excerptPt' => $trechoPt,
                 'excerptEn' => $trechoEn,
