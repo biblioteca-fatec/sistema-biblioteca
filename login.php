@@ -1,6 +1,5 @@
 <?php
 require_once __DIR__ . '/php/config.php';
-require_once __DIR__ . '/php/conecta.php';
 $state = getAppState();
 
 // Só redireciona para o sistema se o banco conectou e a sessão foi validada
@@ -8,9 +7,6 @@ if (!empty($state['authenticated'])) {
     header('Location: index.php');
     exit;
 }
-
-// Cursos para o formulário de cadastro de aluno
-$cursos = $con ? buscarCursos($con) : [];
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -76,66 +72,14 @@ $cursos = $con ? buscarCursos($con) : [];
             Entrar como aluno(a)
           </button>
 
-          <div class="flex items-center justify-between">
-            <button type="button" id="recoverBtn" class="text-[#b21e23] dark:text-red-300 font-semibold hover:underline">Esqueci minha senha</button>
-            <button type="button" id="goCadastroBtn" class="font-semibold text-[#4a3723] dark:text-amber-300 hover:underline">Criar conta de aluno</button>
-          </div>
-        </form>
-      </section>
-
-      <!-- VISÃO 2: AUTO-CADASTRO (somente aluno) -->
-      <section id="viewCadastro" class="hidden">
-        <h2 class="mt-7 text-base font-bold">Criar conta de aluno</h2>
-        <p class="text-xs text-stone-500 dark:text-stone-400 mt-1">O cadastro de funcionários é feito por um administrador.</p>
-
-        <form id="registerForm" class="mt-4 space-y-3 text-xs" novalidate>
-          <div>
-            <label for="regRa" class="font-bold block mb-1">RA</label>
-            <input id="regRa" type="text" required maxlength="30" autocomplete="off" autocapitalize="characters"
-              class="login-input w-full p-2.5 rounded-lg border border-[#dfd5c3] bg-white dark:bg-stone-800 dark:border-stone-700" />
-          </div>
-          <div>
-            <label for="regNome" class="font-bold block mb-1">Nome completo</label>
-            <input id="regNome" type="text" required maxlength="120" autocomplete="name"
-              class="login-input w-full p-2.5 rounded-lg border border-[#dfd5c3] bg-white dark:bg-stone-800 dark:border-stone-700" />
-          </div>
-          <div>
-            <label for="regEmail" class="font-bold block mb-1">E-mail institucional</label>
-            <input id="regEmail" type="email" required maxlength="150" autocomplete="email"
-              class="login-input w-full p-2.5 rounded-lg border border-[#dfd5c3] bg-white dark:bg-stone-800 dark:border-stone-700" />
-          </div>
-          <div>
-            <label for="regCurso" class="font-bold block mb-1">Curso</label>
-            <select id="regCurso" required class="login-input w-full p-2.5 rounded-lg border border-[#dfd5c3] bg-white dark:bg-stone-800 dark:border-stone-700">
-              <option value="">Selecione seu curso</option>
-              <?php foreach ($cursos as $codigo => $nomeCurso): ?>
-                <option value="<?= e($codigo) ?>"><?= e($nomeCurso) ?> (<?= e($codigo) ?>)</option>
-              <?php endforeach; ?>
-            </select>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label for="regSenha" class="font-bold block mb-1">Senha (mín. 8 caracteres)</label>
-              <input id="regSenha" type="password" required minlength="8" autocomplete="new-password"
-                class="login-input w-full p-2.5 rounded-lg border border-[#dfd5c3] bg-white dark:bg-stone-800 dark:border-stone-700" />
-            </div>
-            <div>
-              <label for="regSenha2" class="font-bold block mb-1">Confirmar senha</label>
-              <input id="regSenha2" type="password" required minlength="8" autocomplete="new-password"
-                class="login-input w-full p-2.5 rounded-lg border border-[#dfd5c3] bg-white dark:bg-stone-800 dark:border-stone-700" />
-            </div>
-          </div>
-
-          <p id="registerFeedback" role="alert" aria-live="polite" class="hidden text-[11px] font-semibold"></p>
-
-          <button id="registerSubmit" type="submit" class="w-full py-2.5 rounded-xl bg-[#4a3723] text-white text-sm font-bold hover:opacity-90 transition disabled:opacity-60 disabled:cursor-not-allowed">
-            Criar conta de aluno
-          </button>
           <div class="text-center">
-            <button type="button" id="goLoginBtn" class="font-semibold text-[#4a3723] dark:text-amber-300 hover:underline">Já tenho conta</button>
+            <button type="button" id="recoverBtn" class="text-[#b21e23] dark:text-red-300 font-semibold hover:underline">Esqueci minha senha</button>
           </div>
         </form>
+
+        <p class="mt-5 text-[11px] text-center text-stone-500 dark:text-stone-400">Ainda não tem acesso? Procure a biblioteca: o cadastro é feito por um bibliotecário ou administrador.</p>
       </section>
+
     </div>
   </main>
 
