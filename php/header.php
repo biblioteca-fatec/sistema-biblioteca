@@ -7,10 +7,10 @@ $cssBase = getCssBase(__FILE__);
 $currentUser = getCurrentUser($state);
 $categories = $state['categories'] ?? [];
 $courses = $state['courses'] ?? [];
-$users = $state['users'] ?? [];
 $notifications = $state['notifications'] ?? [];
+$activeLoansCount = countActiveLoans($state);
 ?>
-<link rel="stylesheet" href="<?= e($cssBase) ?>header.css">
+<link rel="stylesheet" href="<?= e($cssBase) ?>header.css?v=<?= (int) filemtime(dirname(__DIR__) . '/css/header.css') ?>">
 
 <!-- HEADER SUPERIOR -->
 <header class="library-header w-full bg-[#fbf8f2] dark:bg-[#1b1815] border-b border-[#e5dccb] dark:border-stone-800 px-4 md:px-6 pt-3.5 pb-3">
@@ -51,18 +51,27 @@ $notifications = $state['notifications'] ?? [];
       </div>
 
       <!-- Botão Filtros -->
-      <div class="relative" data-popover-root>
-        <button type="button" id="filterToggleBtn" onclick="togglePopover('filterPopover')"
-          class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white dark:bg-stone-800 border border-[#dfd5c3] dark:border-stone-700 text-xs font-semibold hover:bg-[#f3eadc] dark:hover:bg-stone-700 transition">
+      <details class="relative" data-popover-root>
+        <summary id="filterToggleBtn" aria-haspopup="true" aria-expanded="false" aria-controls="filterPopover"
+          class="list-none cursor-pointer flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white dark:bg-stone-800 border border-[#dfd5c3] dark:border-stone-700 text-xs font-semibold hover:bg-[#f3eadc] dark:hover:bg-stone-700 transition">
           <span>▼</span> Filtros
-        </button>
-        <div id="filterPopover" class="header-popover hidden absolute right-0 mt-2 w-64 bg-white dark:bg-stone-900 rounded-2xl shadow-xl border border-stone-200 dark:border-stone-700 p-3.5 z-40 text-xs space-y-2.5">
+        </summary>
+        <div id="filterPopover" class="header-popover absolute right-0 mt-2 w-64 bg-white dark:bg-stone-900 rounded-2xl shadow-xl border border-stone-200 dark:border-stone-700 p-3.5 z-40 text-xs space-y-2.5">
           <div>
             <label for="courseSelectFilter" class="font-bold block mb-1">Curso Fatec</label>
             <select id="courseSelectFilter" onchange="renderShelf()" class="w-full p-1.5 rounded-lg border dark:bg-stone-800 dark:border-stone-700">
               <option value="TODOS">Todos os Cursos</option>
               <?php foreach ($courses as $code => $label): ?>
                 <option value="<?= e($code) ?>"><?= e($label) ?> (<?= e($code) ?>)</option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+          <div>
+            <label for="categorySelectFilter" class="font-bold block mb-1">Categoria / gênero</label>
+            <select id="categorySelectFilter" onchange="setShelfCategory(this.value)" class="w-full p-1.5 rounded-lg border dark:bg-stone-800 dark:border-stone-700">
+              <option value="TODOS">Todas as categorias</option>
+              <?php foreach ($categories as $cat): ?>
+                <option value="<?= e($cat) ?>"><?= e($cat) ?></option>
               <?php endforeach; ?>
             </select>
           </div>
@@ -78,7 +87,7 @@ $notifications = $state['notifications'] ?? [];
             <button type="button" onclick="resetShelfFiltersAndShow()" class="text-[11px] font-semibold text-[#b21e23] hover:underline">Limpar filtros</button>
           </div>
         </div>
-      </div>
+      </details>
 
       <!-- Controle de Zoom -->
 <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-white dark:bg-stone-800 border border-[#dfd5c3] dark:border-stone-700 text-xs">
@@ -87,65 +96,95 @@ $notifications = $state['notifications'] ?? [];
     class="w-20 accent-[#B20000] cursor-pointer" />
 </div>
 
-      <!-- Botão Tema Claro/Escuro -->
-      <button type="button" id="themeToggle" title="Alternar Modo Claro/Escuro"
-        class="w-8 h-8 rounded-full bg-white dark:bg-stone-800 border border-[#dfd5c3] dark:border-stone-700 flex items-center justify-center text-xs hover:bg-[#f3eadc] dark:hover:bg-stone-700 transition">
-        <span id="themeIcon">🌙</span>
-      </button>
-
       <!-- Notificações Institucionais -->
-      <div class="relative" data-popover-root>
-        <button type="button" id="notificationsBtn" onclick="togglePopover('notificationsPopover')" title="Notificações Institucionais"
-          class="relative w-8 h-8 rounded-full bg-white dark:bg-stone-800 border border-[#dfd5c3] dark:border-stone-700 flex items-center justify-center text-xs hover:bg-[#f3eadc] dark:hover:bg-stone-700 transition">
+      <details class="relative" data-popover-root>
+        <summary id="notificationsBtn" aria-haspopup="true" aria-expanded="false" aria-controls="notificationsPopover" title="Notificações Institucionais"
+          class="list-none cursor-pointer relative w-8 h-8 rounded-full bg-white dark:bg-stone-800 border border-[#dfd5c3] dark:border-stone-700 flex items-center justify-center text-xs hover:bg-[#f3eadc] dark:hover:bg-stone-700 transition">
           🔔
-          <span class="notif-dot"></span>
-        </button>
-        <div id="notificationsPopover" class="header-popover hidden absolute right-0 mt-2 w-72 bg-white dark:bg-stone-900 rounded-2xl shadow-xl border border-stone-200 dark:border-stone-700 p-3.5 z-40 text-xs space-y-2">
+          <span id="notificationBadge" class="notification-badge <?= $activeLoansCount > 0 ? '' : 'hidden' ?>"><?= $activeLoansCount ?></span>
+        </summary>
+        <div id="notificationsPopover" class="header-popover absolute right-0 mt-2 w-72 bg-white dark:bg-stone-900 rounded-2xl shadow-xl border border-stone-200 dark:border-stone-700 p-3.5 z-40 text-xs space-y-2">
           <div class="flex items-center justify-between pb-1.5 border-b border-stone-100 dark:border-stone-800">
-            <span class="font-bold text-[#2c251e] dark:text-stone-100">Notificações (@fatec.sp.gov.br)</span>
+            <span class="font-bold text-[#2c251e] dark:text-stone-100">Notificações</span>
           </div>
-          <ul id="notificationsList" class="space-y-1.5 text-stone-600 dark:text-stone-300">
+          <ul id="notificationsList" class="max-h-72 space-y-2 overflow-y-auto text-stone-600 dark:text-stone-300">
             <?php foreach ($notifications as $note): ?>
-              <li class="flex items-start gap-1.5">
+              <?php $noteTitle = is_array($note) ? ($note['title'] ?? 'Aviso') : 'Aviso'; ?>
+              <?php $noteMessage = is_array($note) ? ($note['message'] ?? '') : $note; ?>
+              <li class="flex items-start gap-2">
                 <span class="text-[#b21e23] font-bold">•</span>
-                <span><?= e($note) ?></span>
+                <span><strong class="text-stone-800 dark:text-stone-100"><?= e($noteTitle) ?></strong><br><?= e($noteMessage) ?></span>
               </li>
             <?php endforeach; ?>
           </ul>
+          <button type="button" onclick="switchTab('emprestimos'); closeAllPopovers()" class="w-full border-t border-stone-100 dark:border-stone-800 pt-2 text-left font-semibold text-[#7a5c3c] dark:text-amber-300 hover:underline">Ver empréstimos e devoluções</button>
         </div>
-      </div>
+      </details>
 
-      <!-- Perfil do Usuário (Troca entre os 3 Níveis de Acesso) -->
-      <div class="relative" data-popover-root>
-        <button type="button" id="profileMenuBtn" onclick="togglePopover('profileDropdown')"
-          class="flex items-center gap-2 pl-2 pr-3 py-1 rounded-full bg-[#4a3723] text-white text-xs hover:bg-[#5c452d] transition shadow-sm">
+      <!-- Perfil do usuário e acesso -->
+      <details class="relative" data-popover-root>
+        <summary id="profileMenuBtn" aria-haspopup="true" aria-expanded="false" aria-controls="profileDropdown" aria-label="Abrir perfil e configurações"
+          class="list-none cursor-pointer flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-full bg-[#4a3723] text-white text-xs hover:bg-[#5c452d] transition shadow-sm">
           <span id="userAvatarLetter" class="w-6 h-6 rounded-full bg-[#8c6b48] flex items-center justify-center font-bold text-[11px]"><?= e($currentUser['avatar']) ?></span>
-          <div class="text-left leading-tight">
-            <div id="userDisplayName" class="font-bold text-[11px]"><?= e($currentUser['name']) ?></div>
-            <div id="userDisplayRole" class="text-[9px] text-amber-200/90"><?= e($currentUser['roleLabel']) ?></div>
-          </div>
+          <span class="text-left leading-tight">
+            <span class="block font-bold text-[11px]">Meu perfil</span>
+            <span id="userDisplayRole" class="block text-[9px] text-amber-200/90"><?= e($currentUser['roleLabel']) ?></span>
+          </span>
           <span class="text-[10px] ml-0.5">▾</span>
-        </button>
+        </summary>
 
-        <div id="profileDropdown" class="header-popover hidden absolute right-0 mt-2 w-72 bg-white dark:bg-stone-900 rounded-2xl shadow-2xl border border-stone-200 dark:border-stone-700 p-2.5 z-50 text-xs">
-          <div class="px-2.5 py-1.5 border-b border-stone-100 dark:border-stone-800">
-            <p class="text-[10px] font-bold uppercase tracking-wider text-stone-400">Alternar Nível de Acesso (RBAC)</p>
-            <p id="userDisplayRA" class="text-[11px] text-stone-600 dark:text-stone-300 mt-0.5"><?= e($currentUser['raDisplay']) ?></p>
+        <div id="profileDropdown" class="header-popover absolute right-0 mt-2 w-72 bg-white dark:bg-stone-900 rounded-2xl shadow-2xl border border-stone-200 dark:border-stone-700 p-2.5 z-50 text-xs">
+          <div class="profile-summary rounded-xl border p-3">
+            <p class="text-[10px] font-extrabold uppercase tracking-wider text-stone-500">Perfil do aluno</p>
+            <p id="userDisplayName" class="mt-1 text-sm font-bold text-stone-900 dark:text-stone-100"><?= e($currentUser['name']) ?></p>
+            <dl class="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[11px]">
+              <dt class="text-stone-500">RA / matrícula</dt>
+              <dd id="userDisplayRA" class="font-semibold text-stone-700 dark:text-stone-200"><?= e($currentUser['ra']) ?></dd>
+              <dt class="text-stone-500">Curso</dt>
+              <dd id="userDisplayCourse" class="font-semibold text-stone-700 dark:text-stone-200"><?= e($currentUser['course']) ?></dd>
+              <dt class="text-stone-500">E-mail</dt>
+              <dd id="userDisplayEmail" class="break-all font-semibold text-stone-700 dark:text-stone-200"><?= e($currentUser['email']) ?></dd>
+            </dl>
           </div>
-          <?php foreach ($users as $roleId => $u): ?>
-            <button type="button" onclick="switchRole(<?= (int) $roleId ?>)" class="w-full text-left px-2.5 py-2 rounded-xl hover:bg-amber-50 dark:hover:bg-stone-800 flex items-center justify-between mt-0.5">
-              <span><strong>Nível <?= (int) $roleId ?>:</strong> <?= e($u['fullName']) ?></span>
-              <span class="<?= e($u['badgeClass']) ?> font-bold"><?= e($u['levelBadge']) ?></span>
+          <div class="mt-2 border-t border-stone-100 dark:border-stone-800 pt-2">
+            <p class="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-stone-400">Configurações</p>
+            <button type="button" id="themeToggle" aria-pressed="false" class="w-full flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-amber-50 dark:hover:bg-stone-800">
+              <span class="font-semibold text-stone-700 dark:text-stone-200">Aparência</span>
+              <span class="flex items-center gap-2 text-stone-500 dark:text-stone-300">
+                <span id="themeLabel">Modo claro</span>
+                <span id="themeIcon" aria-hidden="true">🌙</span>
+              </span>
             </button>
-          <?php endforeach; ?>
-          <div class="border-t border-stone-100 dark:border-stone-800 mt-1.5 pt-1.5">
-            <button type="button" onclick="openAuthModal()" class="w-full text-left px-2.5 py-1.5 text-amber-900 dark:text-amber-400 font-semibold hover:underline">
-              🔐 Login Institucional (RA / Recuperar Senha)
+            <button type="button" data-profile-tab="emprestimos" class="w-full text-left px-2.5 py-2 rounded-xl hover:bg-amber-50 dark:hover:bg-stone-800 font-semibold">
+              📚 Meus empréstimos e devoluções
+            </button>
+            <button type="button" data-profile-tab="colecoes" class="w-full text-left px-2.5 py-2 rounded-xl hover:bg-amber-50 dark:hover:bg-stone-800 font-semibold">
+              ⭐ Minhas coleções
+            </button>
+            <button type="button" data-profile-tab="suporte" class="w-full text-left px-2.5 py-2 rounded-xl hover:bg-amber-50 dark:hover:bg-stone-800 font-semibold">
+              💬 Ajuda e suporte
+            </button>
+            <button type="button" data-profile-tab="perfil" class="w-full text-left px-2.5 py-2 rounded-xl hover:bg-amber-50 dark:hover:bg-stone-800 font-semibold">
+              👤 Meu perfil e senha
+            </button>
+            <button type="button" id="logoutBtn" class="w-full text-left px-2.5 py-2 rounded-xl hover:bg-red-50 dark:hover:bg-stone-800 font-semibold text-[#b21e23] dark:text-red-300">
+              🚪 Sair
             </button>
           </div>
         </div>
-      </div>
+      </details>
     </div>
   </div>
 
-
+  <!-- Atalhos de descoberta, movidos da navegação lateral -->
+  <div class="quick-filters-row flex items-center gap-2 overflow-x-auto pt-3 mt-3 border-t border-[#ece3d3] dark:border-stone-800">
+    <button type="button" id="filterRecommendedBtn" onclick="filterRecommended()" aria-pressed="false"
+      class="quick-filter-btn px-4 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 border border-[#e3d9c6] dark:border-stone-700 whitespace-nowrap transition">
+      ✦ Para meu curso
+    </button>
+    <button type="button" id="filterTopRatedBtn" onclick="filterTopRated()" aria-pressed="false"
+      class="quick-filter-btn px-4 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 border border-[#e3d9c6] dark:border-stone-700 whitespace-nowrap transition">
+      ★ Mais avaliados
+    </button>
+  </div>
+</header>

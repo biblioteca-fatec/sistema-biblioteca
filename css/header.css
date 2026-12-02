@@ -1,16 +1,22 @@
 /* Estilos específicos da seção header.php */
 
-.library-header .notif-dot {
+.library-header .notification-badge {
   position: absolute;
-  top: 0.25rem;
-  right: 0.25rem;
-  width: 0.42rem;
-  height: 0.42rem;
+  top: -0.3rem;
+  right: -0.3rem;
+  min-width: 1.05rem;
+  height: 1.05rem;
+  padding: 0 0.2rem;
   border-radius: 9999px;
   background-color: #b21e23;
+  color: #ffffff;
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1.05rem;
+  text-align: center;
 }
 
-.library-header .cat-pill.is-active {
+.library-header .quick-filter-btn.is-active {
   background-color: #4a3723;
   color: #ffffff;
   border-color: transparent;
@@ -19,4 +25,22 @@
 
 .library-header .header-popover {
   transform-origin: top right;
+}
+
+.library-header summary {
+  list-style: none;
+}
+
+.library-header summary::-webkit-details-marker {
+  display: none;
+}
+
+.profile-summary {
+  border-color: #a7f3d0;
+  background-color: #ecfdf5;
+}
+
+.dark .profile-summary {
+  border-color: #064e3b;
+  background-color: rgba(2, 44, 34, 0.4);
 }

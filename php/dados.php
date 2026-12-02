@@ -1,390 +1,249 @@
 <?php
 /**
- * Dados iniciais da Biblioteca Digital - Fatec Araraquara.
+ * Funções simples que buscam os dados do sistema direto do banco MySQL.
  */
 
-function getInitialLibraryData(): array
+// Busca todas as categorias cadastradas
+function buscarCategorias($con)
 {
-    $categories = [
-        'Programação & Web',
-        'Banco de Dados & SQL',
-        'Engenharia de Software',
-        'Gestão & Negócios',
-        'TCCs & Artigos Fatec',
-    ];
+    $lista = [];
+    $res = mysqli_query($con, "SELECT nome FROM categorias ORDER BY id ASC");
 
-    $courses = [
-        'ADS' => 'Análise e Desenv. de Sistemas',
-        'GCO' => 'Gestão Comercial',
-        'GEM' => 'Gestão Empresarial',
-        'SEG' => 'Segurança da Informação',
-    ];
+    if ($res) {
+        while ($linha = mysqli_fetch_assoc($res)) {
+            $lista[] = $linha['nome'];
+        }
+    }
 
-    $users = [
-        1 => [
-            'role' => 1,
-            'name' => 'Ana Laura',
-            'fullName' => 'Ana Laura (Aluna/Prof.)',
-            'roleLabel' => 'Nível 1 • Aluna',
-            'levelBadge' => 'Leitor',
-            'badgeClass' => 'text-emerald-700',
-            'ra' => '0040482511001',
-            'raDisplay' => 'RA: 0040482511001 • Curso: ADS',
-            'adminMeta' => 'RA: 0040482511001 • Nível 1 (Aluna)',
-            'course' => 'ADS',
-            'email' => 'ana.laura@fatec.sp.gov.br',
-            'avatar' => 'A',
-            'salt' => 'fatec_ara_salt_01',
-            'passwordHash' => hash('sha256', 'fatec_ara_salt_01' . '12345678'),
-        ],
-        2 => [
-            'role' => 2,
-            'name' => 'Carlos Mendes',
-            'fullName' => 'Carlos (Bibliotecário)',
-            'roleLabel' => 'Nível 2 • Bibliotecário',
-            'levelBadge' => 'Acervo',
-            'badgeClass' => 'text-amber-700',
-            'ra' => 'BIB-204',
-            'raDisplay' => 'Matrícula: BIB-204 • Gestão Acervo',
-            'adminMeta' => 'BIB-204 • Nível 2 (Bibliotecário)',
-            'course' => 'ADS',
-            'email' => 'carlos.mendes@fatec.sp.gov.br',
-            'avatar' => 'C',
-            'salt' => 'fatec_ara_salt_02',
-            'passwordHash' => hash('sha256', 'fatec_ara_salt_02' . '12345678'),
-        ],
-        3 => [
-            'role' => 3,
-            'name' => 'Prof. Leonardo',
-            'fullName' => 'Prof. Leonardo (Admin)',
-            'roleLabel' => 'Nível 3 • Admin',
-            'levelBadge' => 'Total',
-            'badgeClass' => 'text-red-700',
-            'ra' => 'ADM-001',
-            'raDisplay' => 'Matrícula: ADM-001 • Acesso Total',
-            'adminMeta' => 'ADM-001 • Nível 3 (Administrador)',
-            'course' => 'ADS',
-            'email' => 'leonardo.ferrucci@fatec.sp.gov.br',
-            'avatar' => 'L',
-            'salt' => 'fatec_ara_salt_03',
-            'passwordHash' => hash('sha256', 'fatec_ara_salt_03' . '12345678'),
-        ],
-    ];
+    return $lista;
+}
 
-    $books = [
-        [
-            'id' => 1,
-            'title' => 'PHP & MySQL: Desenvolvimento Web Procedural',
-            'author' => 'Prof. Me. Leonardo Ferrucci',
-            'category' => 'Programação & Web',
-            'course' => 'ADS',
-            'format' => 'PDF',
-            'stock' => 4,
-            'loans' => 54,
-            'rating' => 4.9,
-            'bg' => 'bg-[#2b579a]',
-            'cover' => '',
-            'synopsis' => 'Desenvolvimento web seguro utilizando PHP procedural, Prepared Statements, sanitização XSS e hash SHA-256.',
-            'excerptPt' => [
-                '1. Segurança e Integridade em Sistemas Web: O uso obrigatório de Prepared Statements garante que parâmetros enviados pelo usuário sejam tratados exclusivamente como dados, bloqueando tentativas de injeção SQL.',
-                'Além disso, a normalização relacional e a aplicação de hash SHA-256 com salt baseado no login protegem as credenciais acadêmicas contra acesso não autorizado.'
-            ],
-            'excerptEn' => [
-                '1. Security and Integrity in Web Systems (Translated): Mandatory use of Prepared Statements ensures that user-submitted parameters are handled strictly as data, blocking SQL injection attempts.',
-                'Furthermore, relational normalization and SHA-256 hashing with login-based salt protect academic credentials against unauthorized access.'
-            ],
-        ],
-        [
-            'id' => 2,
-            'title' => 'Código Limpo (Clean Code)',
-            'author' => 'Robert C. Martin',
-            'category' => 'Programação & Web',
-            'course' => 'ADS',
-            'format' => 'PDF',
-            'stock' => 3,
-            'loans' => 48,
-            'rating' => 5.0,
-            'bg' => 'bg-[#2f353b]',
-            'cover' => '',
-            'synopsis' => 'Boas práticas de legibilidade, organização de funções e manutenção de código.',
-            'excerptPt' => [
-                '1. Nomes Significativos e Funções Enxutas: Um código limpo lê-se como uma prosa bem escrita. Cada função deve ter uma única responsabilidade clara e previsível.',
-                'Evitar duplicação e manter o escopo reduzido facilita a refatoração contínua e reduz o custo de manutenção em equipes acadêmicas e profissionais.'
-            ],
-            'excerptEn' => [
-                '1. Meaningful Names and Small Functions (Translated): Clean code reads like well-written prose. Each function should have a single, clear, and predictable responsibility.',
-                'Avoiding duplication and keeping scope small makes continuous refactoring easier and lowers maintenance cost.'
-            ],
-        ],
-        [
-            'id' => 3,
-            'title' => 'Arquitetura de Redes e Segurança Web',
-            'author' => 'Andrew S. Tanenbaum',
-            'category' => 'Programação & Web',
-            'course' => 'SEG',
-            'format' => 'PDF',
-            'stock' => 2,
-            'loans' => 36,
-            'rating' => 4.8,
-            'bg' => 'bg-[#0d7a6f]',
-            'cover' => '',
-            'synopsis' => 'Protocolos HTTP/HTTPS, criptografia, proteção contra ataques e infraestrutura.',
-            'excerptPt' => [
-                '1. Camada de Transporte e TLS: O protocolo HTTPS encapsula a comunicação HTTP sobre TLS, assegurando confidencialidade, autenticidade e integridade dos pacotes trafegados.',
-                'Boas políticas de cabeçalhos HTTP e validação de sessão impedem sequestro de cookies e ataques de interceptação.'
-            ],
-            'excerptEn' => [
-                '1. Transport Layer and TLS (Translated): HTTPS encapsulates HTTP traffic over TLS, ensuring confidentiality, authenticity, and packet integrity.',
-                'Strong HTTP header policies and session validation prevent cookie hijacking and interception attacks.'
-            ],
-        ],
-        [
-            'id' => 4,
-            'title' => 'Algoritmos e Estruturas de Dados em C e PHP',
-            'author' => 'Thomas H. Cormen',
-            'category' => 'Programação & Web',
-            'course' => 'ADS',
-            'format' => 'PDF',
-            'stock' => 5,
-            'loans' => 41,
-            'rating' => 4.7,
-            'bg' => 'bg-[#4346b5]',
-            'cover' => '',
-            'synopsis' => 'Estruturas lineares, ordenação, busca eficiente e análise de complexidade.',
-            'excerptPt' => [
-                '1. Análise Assintótica e Busca Binária: Escolher a estrutura de dados adequada transforma operações quadráticas em consultas logarítmicas.',
-                'Listas, pilhas, filas e tabelas hash formam a base para algoritmos escaláveis em sistemas web de alta demanda.'
-            ],
-            'excerptEn' => [
-                '1. Asymptotic Analysis and Binary Search (Translated): Choosing the right data structure transforms quadratic operations into logarithmic queries.',
-                'Lists, stacks, queues, and hash tables form the foundation for scalable algorithms in web systems.'
-            ],
-        ],
-        [
-            'id' => 5,
-            'title' => 'Sistemas de Banco de Dados Relacionais',
-            'author' => 'Ramez Elmasri & Shamkant Navathe',
-            'category' => 'Banco de Dados & SQL',
-            'course' => 'ADS',
-            'format' => 'PDF',
-            'stock' => 4,
-            'loans' => 62,
-            'rating' => 4.9,
-            'bg' => 'bg-[#9e2622]',
-            'cover' => '',
-            'synopsis' => 'Modelagem entidade-relacionamento, álgebra relacional, SQL e normalização.',
-            'excerptPt' => [
-                '1. Integridade Referencial e Formas Normais: A normalização até a Terceira Forma Normal (3FN) elimina anomalias de inserção, atualização e exclusão.',
-                'Chaves primárias e estrangeiras garantem integridade referencial consistente entre tabelas de obras, usuários e empréstimos.'
-            ],
-            'excerptEn' => [
-                '1. Referential Integrity and Normal Forms (Translated): Normalization up to Third Normal Form (3NF) eliminates insertion, update, and deletion anomalies.',
-                'Primary and foreign keys ensure consistent referential integrity across books, users, and loans tables.'
-            ],
-        ],
-        [
-            'id' => 6,
-            'title' => 'SQL Prático e Consultas Analíticas',
-            'author' => 'Carlos Alberto Heuser',
-            'category' => 'Banco de Dados & SQL',
-            'course' => 'ADS',
-            'format' => 'PDF',
-            'stock' => 3,
-            'loans' => 39,
-            'rating' => 4.8,
-            'bg' => 'bg-[#c87408]',
-            'cover' => '',
-            'synopsis' => 'Joins, índices, transações ACID, views e otimização de consultas no MySQL/MariaDB.',
-            'excerptPt' => [
-                '1. Junções e Propriedades ACID: Consultas com INNER JOIN e LEFT JOIN permitem cruzar informações normalizadas com alto desempenho quando apoiadas por índices.',
-                'Transações asseguram atomicidade e isolamento em reservas simultâneas no acervo.'
-            ],
-            'excerptEn' => [
-                '1. Joins and ACID Properties (Translated): INNER JOIN and LEFT JOIN queries combine normalized records efficiently when backed by indexes.',
-                'Transactions ensure atomicity and isolation during concurrent catalog reservations.'
-            ],
-        ],
-        [
-            'id' => 7,
-            'title' => 'Engenharia de Software Moderna',
-            'author' => 'Marco Tulio Valente',
-            'category' => 'Engenharia de Software',
-            'course' => 'ADS',
-            'format' => 'PDF',
-            'stock' => 5,
-            'loans' => 45,
-            'rating' => 4.9,
-            'bg' => 'bg-[#0e7c47]',
-            'cover' => '',
-            'synopsis' => 'Engenharia de requisitos, arquitetura, testes de software e desenvolvimento ágil.',
-            'excerptPt' => [
-                '1. Requisitos, Arquitetura e Qualidade: A separação de responsabilidades entre interface, lógica de negócio e persistência facilita testes e evolução do sistema.',
-                'Ciclos iterativos permitem validar entregas frequentes diretamente com os usuários finais.'
-            ],
-            'excerptEn' => [
-                '1. Requirements, Architecture, and Quality (Translated): Separating presentation, business logic, and persistence simplifies testing and system evolution.',
-                'Iterative cycles allow frequent validation directly with end users.'
-            ],
-        ],
-        [
-            'id' => 8,
-            'title' => 'Modelagem Ágil com UML e Histórias de Usuário',
-            'author' => 'Martin Fowler',
-            'category' => 'Engenharia de Software',
-            'course' => 'ADS',
-            'format' => 'PDF',
-            'stock' => 2,
-            'loans' => 33,
-            'rating' => 4.6,
-            'bg' => 'bg-[#1e50a2]',
-            'cover' => '',
-            'synopsis' => 'Diagramas de casos de uso, classes, sequência e documentação enxuta.',
-            'excerptPt' => [
-                '1. Comunicação Visual com UML: Diagramas devem servir como ferramentas de comunicação objetiva entre analistas e desenvolvedores, evitando burocracia excessiva.',
-                'Histórias de usuário bem definidas conectam regras de negócio aos critérios de aceitação.'
-            ],
-            'excerptEn' => [
-                '1. Visual Communication with UML (Translated): Diagrams should serve as objective communication tools between analysts and developers, avoiding excess bureaucracy.',
-                'Well-defined user stories connect business rules to acceptance criteria.'
-            ],
-        ],
-        [
-            'id' => 9,
-            'title' => 'Administração de Marketing e Varejo',
-            'author' => 'Philip Kotler',
-            'category' => 'Gestão & Negócios',
-            'course' => 'GCO',
-            'format' => 'FÍSICO',
-            'stock' => 4,
-            'loans' => 28,
-            'rating' => 4.7,
-            'bg' => 'bg-[#7c2d12]',
-            'cover' => '',
-            'synopsis' => 'Posicionamento estratégico, comportamento do consumidor e gestão comercial.',
-            'excerptPt' => [
-                '1. Proposta de Valor e Segmentação: Compreender as necessidades do público-alvo permite alinhar oferta, canais de distribuição e relacionamento contínuo.',
-                'Indicadores comerciais orientam decisões estratégicas no varejo físico e digital.'
-            ],
-            'excerptEn' => [
-                '1. Value Proposition and Segmentation (Translated): Understanding target audience needs aligns offerings, distribution channels, and ongoing engagement.',
-                'Commercial metrics guide strategic decisions in physical and digital retail.'
-            ],
-        ],
-        [
-            'id' => 10,
-            'title' => 'Business Model Canvas na Prática',
-            'author' => 'Alexander Osterwalder',
-            'category' => 'Gestão & Negócios',
-            'course' => 'GEM',
-            'format' => 'PDF',
-            'stock' => 3,
-            'loans' => 31,
-            'rating' => 4.8,
-            'bg' => 'bg-[#3f3f46]',
-            'cover' => '',
-            'synopsis' => 'Proposta de valor, segmentos de clientes, canais e estrutura de custos.',
-            'excerptPt' => [
-                '1. Os Nove Blocos do Modelo de Negócios: Visualizar parceiros, atividades-chave e fontes de receita em um quadro único acelera o alinhamento estratégico.',
-                'Prototipar hipóteses reduz riscos antes de escalar um novo empreendimento.'
-            ],
-            'excerptEn' => [
-                '1. The Nine Building Blocks (Translated): Visualizing key partners, activities, and revenue streams on a single canvas speeds up strategic alignment.',
-                'Prototyping hypotheses reduces risk before scaling a new venture.'
-            ],
-        ],
-        [
-            'id' => 11,
-            'title' => 'TCC: Sistema Web para Biblioteca Acadêmica',
-            'author' => 'Ana Laura, Ana Carolina, Larissa & Sylvia',
-            'category' => 'TCCs & Artigos Fatec',
-            'course' => 'ADS',
-            'format' => 'PDF',
-            'stock' => 1,
-            'loans' => 25,
-            'rating' => 5.0,
-            'bg' => 'bg-[#5b21b6]',
-            'cover' => '',
-            'synopsis' => 'Projeto de Curricularização da Extensão desenvolvido na Fatec Araraquara.',
-            'excerptPt' => [
-                '1. Curricularização da Extensão na Fatec Araraquara: O sistema integra acervo físico e digital em uma interface acessível, com controle de acesso em três níveis.',
-                'Recursos de acessibilidade em Libras, leitura integrada, grifos e reservas otimizam a experiência acadêmica.'
-            ],
-            'excerptEn' => [
-                '1. University Extension Project at Fatec Araraquara (Translated): The platform integrates physical and digital collections in an accessible interface with three-tier access control.',
-                'Libras accessibility, integrated reading, highlights, and reservations enhance the academic experience.'
-            ],
-        ],
-    ];
+// Busca os cursos no formato ['ADS' => 'Análise e Desenv. de Sistemas', ...]
+function buscarCursos($con)
+{
+    $cursos = [];
+    $res = mysqli_query($con, "SELECT codigo, nome FROM cursos ORDER BY codigo ASC");
 
-    $collections = [
-        ['id' => 1, 'name' => 'Projeto Biblioteca Fatec (4º Sem)', 'ids' => [1, 5, 7, 11]],
-        ['id' => 2, 'name' => 'Leituras para Prova', 'ids' => [2, 6]],
-    ];
+    if ($res) {
+        while ($linha = mysqli_fetch_assoc($res)) {
+            $cursos[$linha['codigo']] = $linha['nome'];
+        }
+    }
 
-    $loans = [
-        [
-            'id' => 101,
-            'bookId' => 5,
-            'title' => 'Sistemas de Banco de Dados Relacionais',
-            'ra' => '0040482511001',
-            'date' => '21/11/2026',
-            'due' => '05/12/2026',
-            'status' => 'Em andamento',
-        ],
-        [
-            'id' => 102,
-            'bookId' => 2,
-            'title' => 'Código Limpo (Clean Code)',
-            'ra' => '0040482511001',
-            'date' => '12/11/2026',
-            'due' => '26/11/2026',
-            'status' => 'Devolvido',
-        ],
-    ];
+    return $cursos;
+}
 
-    $reviews = [
-        1 => [
-            ['user' => 'Larissa Rodrigues (ADS)', 'stars' => 5, 'text' => 'Direto ao ponto para aplicar no projeto da disciplina!'],
-        ],
-        5 => [
-            ['user' => 'Ana Carolina (ADS)', 'stars' => 5, 'text' => 'Ótima base para modelar o DER do banco de dados.'],
-        ],
-    ];
+// Busca os termos do dicionário acadêmico
+function buscarGlossario($con)
+{
+    $glossario = [];
+    $res = mysqli_query($con, "SELECT termo, definicao FROM glossario ORDER BY id ASC");
 
-    $highlights = [
-        1 => [
-            'O uso obrigatório de Prepared Statements separa os comandos SQL dos dados enviados pelo usuário.',
-        ],
-    ];
+    if ($res) {
+        while ($linha = mysqli_fetch_assoc($res)) {
+            $glossario[$linha['termo']] = $linha['definicao'];
+        }
+    }
 
-    $glossary = [
-        'prepared' => 'Instrução SQL pré-compilada que impede ataques de injeção de SQL.',
-        'normalização' => 'Organização estrutural das tabelas para eliminar redundância de dados.',
-        'procedural' => 'Estilo de programação baseado em funções e procedimentos sequenciais.',
-        'integridade' => 'Garantia de consistência e validade das relações entre chaves primárias e estrangeiras.',
-        'tls' => 'Protocolo criptográfico que protege a comunicação em redes e navegadores (HTTPS).',
-        'acid' => 'Atomicidade, Consistência, Isolamento e Durabilidade em transações de banco de dados.',
-        'uml' => 'Linguagem de Modelagem Unificada utilizada para especificar e documentar sistemas.',
-    ];
+    return $glossario;
+}
 
-    $notifications = [
-        'Nenhum livro em atraso no seu RA.',
-        '2 novas obras adicionadas para o curso de ADS.',
-        'Sessão integrada com controle de acesso RBAC (3 níveis).',
-    ];
+// Busca os usuários e organiza por nível (1 = Aluno, 2 = Bibliotecário, 3 = Admin)
+function buscarUsuarios($con, $idPreferido = 0)
+{
+    $porNivel = [];
+    $todos = [];
+    $res = mysqli_query($con, "SELECT * FROM usuarios ORDER BY id ASC");
 
-    return [
-        'currentRole' => 1,
-        'categories' => $categories,
-        'courses' => $courses,
-        'users' => $users,
-        'books' => $books,
-        'collections' => $collections,
-        'loans' => $loans,
-        'reviews' => $reviews,
-        'highlights' => $highlights,
-        'glossary' => $glossary,
-        'supportTickets' => [],
-        'notifications' => $notifications,
-    ];
+    if ($res) {
+        while ($linha = mysqli_fetch_assoc($res)) {
+            $usuario = formatarUsuario($linha);
+            $todos[] = $usuario;
+
+            $nivel = $usuario['role'];
+            // Guarda 1 usuário por nível para o menu rápido, priorizando o usuário logado
+            if (!isset($porNivel[$nivel]) || $usuario['id'] == $idPreferido) {
+                $porNivel[$nivel] = $usuario;
+            }
+        }
+    }
+
+    ksort($porNivel);
+    return ['porNivel' => $porNivel, 'todos' => $todos];
+}
+
+// Busca todos os livros do acervo
+function buscarLivros($con)
+{
+    $livros = [];
+    $res = mysqli_query($con, "SELECT * FROM livros ORDER BY id ASC");
+
+    if ($res) {
+        while ($linha = mysqli_fetch_assoc($res)) {
+            $sinopse = $linha['sinopse'] ?? '';
+            $pt = trim($linha['trecho_pt'] ?? '');
+            $en = trim($linha['trecho_en'] ?? '');
+
+            // Separa os parágrafos por linha em branco; se não houver trecho, usa a sinopse
+            $trechoPt = $pt !== '' ? explode("\n\n", $pt) : [$sinopse];
+            $trechoEn = $en !== '' ? explode("\n\n", $en) : [$sinopse];
+
+            $livros[] = [
+                'id'        => (int) $linha['id'],
+                'title'     => $linha['titulo'],
+                'author'    => $linha['autor'],
+                'category'  => $linha['categoria'],
+                'course'    => $linha['curso'],
+                'format'    => $linha['formato'],
+                'stock'     => (int) $linha['estoque'],
+                'loans'     => (int) $linha['emprestimos'],
+                'rating'    => (float) $linha['nota'],
+                'bg'        => $linha['cor_capa'],
+                'cover'     => $linha['imagem_capa'] ?? '',
+                'synopsis'  => $sinopse,
+                'excerptPt' => $trechoPt,
+                'excerptEn' => $trechoEn,
+            ];
+        }
+    }
+
+    return $livros;
+}
+
+// Busca as coleções de um usuário agrupadas pelo nome
+function buscarColecoes($con, $usuarioId)
+{
+    $grupos = [];
+    $stmt = mysqli_prepare($con, "SELECT id, livro_id, nome FROM colecoes WHERE usuario_id = ? ORDER BY id ASC");
+    if (!$stmt) return [];
+
+    mysqli_stmt_bind_param($stmt, "i", $usuarioId);
+    mysqli_stmt_execute($stmt);
+    $res = mysqli_stmt_get_result($stmt);
+
+    while ($res && ($linha = mysqli_fetch_assoc($res))) {
+        $nome = $linha['nome'];
+        if (!isset($grupos[$nome])) {
+            $grupos[$nome] = [
+                'id'   => (int) $linha['id'],
+                'name' => $nome,
+                'ids'  => [],
+            ];
+        }
+        if ($linha['livro_id'] !== null) {
+            $grupos[$nome]['ids'][] = (int) $linha['livro_id'];
+        }
+    }
+
+    mysqli_stmt_close($stmt);
+    return array_values($grupos);
+}
+
+// Busca os empréstimos (Aluno vê só os seus; Bibliotecário/Admin vê todos)
+function buscarEmprestimos($con, $nivel, $usuarioId)
+{
+    $lista = [];
+    $sql = "SELECT e.id, e.livro_id, l.titulo, u.ra,
+                   DATE_FORMAT(e.data_emprestimo, '%d/%m/%Y') AS data_fmt,
+                   DATE_FORMAT(e.data_devolucao, '%d/%m/%Y') AS devolucao_fmt,
+                   e.status
+            FROM emprestimos e
+            INNER JOIN livros l ON l.id = e.livro_id
+            INNER JOIN usuarios u ON u.id = e.usuario_id";
+
+    if ($nivel == 1) {
+        $stmt = mysqli_prepare($con, $sql . " WHERE e.usuario_id = ? ORDER BY e.id DESC");
+        if (!$stmt) return [];
+        mysqli_stmt_bind_param($stmt, "i", $usuarioId);
+        mysqli_stmt_execute($stmt);
+        $res = mysqli_stmt_get_result($stmt);
+    } else {
+        $stmt = null;
+        $res = mysqli_query($con, $sql . " ORDER BY e.id DESC");
+    }
+
+    while ($res && ($linha = mysqli_fetch_assoc($res))) {
+        $lista[] = [
+            'id'     => (int) $linha['id'],
+            'bookId' => (int) $linha['livro_id'],
+            'title'  => $linha['titulo'],
+            'ra'     => $linha['ra'],
+            'date'   => $linha['data_fmt'],
+            'due'    => $linha['devolucao_fmt'],
+            'status' => $linha['status'],
+        ];
+    }
+
+    if ($stmt) {
+        mysqli_stmt_close($stmt);
+    }
+
+    return $lista;
+}
+
+// Busca as avaliações agrupadas por ID do livro
+function buscarAvaliacoes($con)
+{
+    $avaliacoes = [];
+    $sql = "SELECT a.livro_id, a.estrelas, a.comentario, u.nome, u.curso
+            FROM avaliacoes a
+            INNER JOIN usuarios u ON u.id = a.usuario_id
+            ORDER BY a.id DESC";
+    $res = mysqli_query($con, $sql);
+
+    if ($res) {
+        while ($linha = mysqli_fetch_assoc($res)) {
+            $livroId = (int) $linha['livro_id'];
+            $avaliacoes[$livroId][] = [
+                'user'  => $linha['nome'] . ' (' . $linha['curso'] . ')',
+                'stars' => (int) $linha['estrelas'],
+                'text'  => $linha['comentario'],
+            ];
+        }
+    }
+
+    return $avaliacoes;
+}
+
+// Busca os trechos grifados pelo usuário atual
+function buscarGrifos($con, $usuarioId)
+{
+    $grifos = [];
+    $stmt = mysqli_prepare($con, "SELECT livro_id, texto FROM grifos WHERE usuario_id = ? ORDER BY id ASC");
+    if (!$stmt) return [];
+
+    mysqli_stmt_bind_param($stmt, "i", $usuarioId);
+    mysqli_stmt_execute($stmt);
+    $res = mysqli_stmt_get_result($stmt);
+
+    while ($res && ($linha = mysqli_fetch_assoc($res))) {
+        $livroId = (int) $linha['livro_id'];
+        $grifos[$livroId][] = $linha['texto'];
+    }
+
+    mysqli_stmt_close($stmt);
+    return $grifos;
+}
+
+// Busca os chamados de suporte enviados
+function buscarSuporte($con)
+{
+    $chamados = [];
+    $sql = "SELECT id, email, mensagem, status, DATE_FORMAT(data_envio, '%d/%m/%Y %H:%i') AS data_fmt
+            FROM suporte ORDER BY id DESC";
+    $res = mysqli_query($con, $sql);
+
+    if ($res) {
+        while ($linha = mysqli_fetch_assoc($res)) {
+            $chamados[] = [
+                'id'      => (int) $linha['id'],
+                'email'   => $linha['email'],
+                'message' => $linha['mensagem'],
+                'date'    => $linha['data_fmt'],
+                'status'  => $linha['status'],
+            ];
+        }
+    }
+
+    return $chamados;
 }

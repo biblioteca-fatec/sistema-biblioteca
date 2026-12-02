@@ -71,3 +71,13 @@
     rgba(0, 0, 0, 0.82) 100%
   );
 }
+
+.shelf-category-card.is-selected {
+  border-color: #7a5c3c;
+  box-shadow: 0 0 0 2px rgba(122, 92, 60, 0.22), 0 10px 18px rgba(58, 38, 18, 0.14);
+}
+
+.dark .shelf-category-card.is-selected {
+  border-color: #d6b98f;
+  box-shadow: 0 0 0 2px rgba(214, 185, 143, 0.2), 0 10px 18px rgba(0, 0, 0, 0.35);
+}
