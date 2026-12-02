@@ -60,7 +60,11 @@ $courses = $state['courses'] ?? [];
         <label for="formBookCover" class="font-bold block mb-1">Upload de Capa (Imagem)</label>
         <input id="formBookCover" type="file" accept="image/*" class="w-full p-1.5 rounded-lg border bg-white dark:bg-stone-800 dark:border-stone-700" />
       </div>
-      <div class="md:col-span-2">
+      <div>
+        <label for="formBookPdfUrl" class="font-bold block mb-1">Link do PDF</label>
+        <input id="formBookPdfUrl" type="url" maxlength="2048" placeholder="https://..." class="w-full p-2 rounded-lg border dark:bg-stone-800 dark:border-stone-700" />
+      </div>
+      <div class="md:col-span-1">
         <label for="formBookSynopsis" class="font-bold block mb-1">Sinopse / Descrição</label>
         <input id="formBookSynopsis" type="text" placeholder="Breve resumo acadêmico da obra..." class="w-full p-2 rounded-lg border dark:bg-stone-800 dark:border-stone-700" />
       </div>

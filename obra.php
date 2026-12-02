@@ -232,7 +232,7 @@ if ($livro) {
 
               <div class="text-center text-[11px] text-stone-500 dark:text-stone-400">ou</div>
 
-              <button type="button" class="w-full py-3 px-4 rounded-xl bg-[#4a3723] text-white border-2 border-amber-400 font-bold flex items-center justify-center gap-2 shadow">
+              <button type="button" onclick="openBookPdf()" class="w-full py-3 px-4 rounded-xl bg-[#4a3723] text-white border-2 border-amber-400 font-bold flex items-center justify-center gap-2 shadow">
                 <span>📖</span>
                 <span>Leia Online</span>
               </button>

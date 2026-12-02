@@ -36,6 +36,29 @@ function getBook() {
   return null;
 }
 
+function openBookPdf() {
+  const livro = getBook();
+  if (!livro || !livro.pdfUrl) {
+    showToast('O link do PDF ainda não foi cadastrado para esta obra.', 'error');
+    return;
+  }
+
+  let url;
+  try {
+    url = new URL(livro.pdfUrl);
+  } catch {
+    showToast('O link do PDF cadastrado para esta obra é inválido.', 'error');
+    return;
+  }
+
+  if (!['http:', 'https:'].includes(url.protocol)) {
+    showToast('O link do PDF cadastrado para esta obra é inválido.', 'error');
+    return;
+  }
+
+  window.open(url.href, '_blank', 'noopener,noreferrer');
+}
+
 // Mostra uma mensagem rápida no canto da tela
 function showToast(mensagem, tipo = 'info') {
   let toast = document.getElementById('appToast');
