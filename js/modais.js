@@ -36,7 +36,7 @@ function openBookModal(id) {
   btnReserva.textContent = aguardandoAprovacao
     ? '📅 Pedido aguardando aprovação'
     : emprestimoAtual
-      ? '📅 Você já possui este exemplar'
+      ? '📅 Estoque esgotado no momento'
       : livroDigital
         ? '📅 Sem exemplar físico'
         : semEstoque

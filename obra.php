@@ -239,7 +239,7 @@ if ($livro) {
                 <?= $reservaDesabilitada ? 'disabled' : '' ?>
                 class="w-full py-3 px-4 rounded-xl bg-[#b21e23] text-white font-bold hover:opacity-90 transition flex items-center justify-center gap-2 shadow <?= $reservaDesabilitada ? 'opacity-50 cursor-not-allowed' : '' ?>">
                 <span>📅</span>
-                <span><?= $pedidoPendente ? 'Pedido aguardando aprovação' : ($emprestimoAtual ? 'Você já possui este exemplar' : ($livroDigital ? 'Sem exemplar físico' : ($semEstoque ? 'Sem Exemplar Disponível' : ($currentUser['role'] === 1 ? 'Pedir livro físico' : 'Reservar Exemplar Físico')))) ?></span>
+                <span><?= $pedidoPendente ? 'Pedido aguardando aprovação' : ($emprestimoAtual ? 'Estoque esgotado no momento' : ($livroDigital ? 'Sem exemplar físico' : ($semEstoque ? 'Estoque esgotado no momento' : ($currentUser['role'] === 1 ? 'Pedir livro físico' : 'Reservar Exemplar Físico')))) ?></span>
               </button>
 
               <div class="text-center text-[11px] text-stone-500 dark:text-stone-400">ou</div>

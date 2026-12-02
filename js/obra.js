@@ -146,7 +146,7 @@ function syncBookStats() {
     const textoReserva = aguardandoAprovacao
       ? 'Pedido aguardando aprovação'
       : emprestimoAtual
-        ? 'Você já possui este exemplar'
+        ? 'Estoque esgotado no momento'
         : livroDigital
           ? 'Sem exemplar físico'
           : semEstoque
