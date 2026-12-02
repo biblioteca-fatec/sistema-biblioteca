@@ -11,6 +11,11 @@ let activeCategory = 'TODOS';
 let onlyRecommended = false;
 let onlyTopRated = false;
 let activeTab = 'estantes';
+let selectedBookId = null;
+let isTranslated = false;
+let isPlayingAudio = false;
+let audioSeconds = 220; // 03:40
+let audioTimerId = null;
 let sortState = { key: 'loans', asc: false };
 
 // Evita que textos digitados virem HTML malicioso (proteção XSS)
@@ -20,6 +25,17 @@ function escapeHtml(texto) {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+}
+
+// Retorna o objeto do livro aberto no modal
+function getSelectedBook() {
+  if (!selectedBookId) return null;
+  for (const livro of appState.books || []) {
+    if (Number(livro.id) === Number(selectedBookId)) {
+      return livro;
+    }
+  }
+  return null;
 }
 
 // Mostra uma mensagem rápida (toast) no canto da tela
@@ -82,9 +98,9 @@ function syncUserUI() {
   document.getElementById('userAvatarLetter').textContent = user.avatar || 'U';
   document.getElementById('supportEmailInput').value = user.email || '';
 
-  // Só Nível 2 e 3 veem a aba Acervo; só Nível 3 vê a aba Usuários
+  // Só Nível 2 e 3 veem as abas Acervo e Usuários/Alunos (o servidor também confere a permissão)
   document.getElementById('side-gestao').classList.toggle('hidden', role < 2);
-  document.getElementById('side-usuarios').classList.toggle('hidden', role !== 3);
+  document.getElementById('side-usuarios').classList.toggle('hidden', role < 2);
 
   const badge = document.getElementById('loanBadgeCount');
   const ativos = Number(appState.activeLoansCount || 0);
