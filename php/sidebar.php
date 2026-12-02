@@ -141,15 +141,6 @@ $activeLoansCount = countActiveLoans($state);
     </nav>
   </div>
 
-  <!-- RODAPÉ: ACESSIBILIDADE LIBRAS -->
-  <button
-    type="button"
-    onclick="toggleLibrasWidget()"
-    title="Acessibilidade em Libras (VLibras)"
-    class="libras-trigger-btn w-11 h-11 rounded-xl bg-blue-600 text-white flex flex-col items-center justify-center shadow hover:bg-blue-700 transition"
-  >
-    <span class="text-base leading-none">🤟</span>
-    <span class="text-[8px] font-bold mt-0.5">Libras</span>
-  </button>
+  
 
 </aside>
