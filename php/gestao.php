@@ -140,6 +140,16 @@ $courses = $state['courses'] ?? [];
           <option value="50">50</option>
           <option value="100">100</option>
         </select>
+        <label for="formBookPdfUrl" class="font-bold block mb-1">Link do PDF</label>
+        <input id="formBookPdfUrl" type="url" maxlength="2048" placeholder="https://..." class="w-full p-2 rounded-lg border dark:bg-stone-800 dark:border-stone-700" />
+      </div>
+      <div class="md:col-span-1">
+        <label for="formBookSynopsis" class="font-bold block mb-1">Sinopse / Descrição</label>
+        <input id="formBookSynopsis" type="text" placeholder="Breve resumo acadêmico da obra..." class="w-full p-2 rounded-lg border dark:bg-stone-800 dark:border-stone-700" />
+      </div>
+      <div class="md:col-span-3 flex flex-wrap gap-2">
+        <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-700 text-white font-bold hover:bg-emerald-800 transition">Salvar Obra</button>
+        <button type="button" onclick="clearBookForm()" class="px-3 py-2 rounded-lg bg-stone-200 dark:bg-stone-800 font-semibold hover:opacity-90 transition">Limpar</button>
       </div>
     </div>
     <div class="flex justify-end mb-3">

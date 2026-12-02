@@ -150,6 +150,15 @@ switch ($acao) {
         $formato   = trim($dados['format'] ?? 'PDF');
         $estoque   = max(0, (int) ($dados['stock'] ?? 0));
         $sinopse   = trim($dados['synopsis'] ?? '');
+        $pdfUrl    = trim($dados['pdfUrl'] ?? '');
+        if ($pdfUrl !== '') {
+            $partesUrl = parse_url($pdfUrl);
+            if (strlen($pdfUrl) > 2048 || filter_var($pdfUrl, FILTER_VALIDATE_URL) === false
+                || !in_array(strtolower($partesUrl['scheme'] ?? ''), ['http', 'https'], true)) {
+                responderJson(false, 'Informe um link de PDF válido começando com http:// ou https://.', [], 400);
+            }
+        }
+        $pdfUrl = $pdfUrl !== '' ? $pdfUrl : null;
 
         if ($titulo === '' || $autor === '') {
             responderJson(false, 'Título e autor são obrigatórios.', [], 400);
@@ -191,8 +200,8 @@ switch ($acao) {
                 $sinopse = $atual['sinopse'];
             }
 
-            $stmt = mysqli_prepare($con, "UPDATE livros SET titulo=?, autor=?, categoria=?, curso=?, formato=?, estoque=?, sinopse=?, imagem_capa=? WHERE id=?");
-            mysqli_stmt_bind_param($stmt, "sssssissi", $titulo, $autor, $categoria, $curso, $formato, $estoque, $sinopse, $capaFinal, $id);
+            $stmt = mysqli_prepare($con, "UPDATE livros SET titulo=?, autor=?, categoria=?, curso=?, formato=?, estoque=?, sinopse=?, imagem_capa=?, pdf_url=? WHERE id=?");
+            mysqli_stmt_bind_param($stmt, "sssssisssi", $titulo, $autor, $categoria, $curso, $formato, $estoque, $sinopse, $capaFinal, $pdfUrl, $id);
             mysqli_stmt_execute($stmt);
             mysqli_stmt_close($stmt);
         } else {
@@ -205,8 +214,8 @@ switch ($acao) {
             $pt    = "1. Visão Geral da Obra: $sinopse\n\nMaterial catalogado na Biblioteca Digital Fatec Araraquara.";
             $en    = "1. Book Overview: $sinopse\n\nMaterial cataloged in the Fatec Araraquara Digital Library.";
 
-            $stmt = mysqli_prepare($con, "INSERT INTO livros (titulo, autor, categoria, curso, formato, estoque, cor_capa, imagem_capa, sinopse, trecho_pt, trecho_en) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-            mysqli_stmt_bind_param($stmt, "sssssisssss", $titulo, $autor, $categoria, $curso, $formato, $estoque, $cor, $novaCapa, $sinopse, $pt, $en);
+            $stmt = mysqli_prepare($con, "INSERT INTO livros (titulo, autor, categoria, curso, formato, estoque, cor_capa, imagem_capa, sinopse, trecho_pt, trecho_en, pdf_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+            mysqli_stmt_bind_param($stmt, "sssssissssss", $titulo, $autor, $categoria, $curso, $formato, $estoque, $cor, $novaCapa, $sinopse, $pt, $en, $pdfUrl);
             mysqli_stmt_execute($stmt);
             mysqli_stmt_close($stmt);
         }
