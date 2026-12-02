@@ -1,143 +1,175 @@
 /**
- * Renderização da estante de madeira, busca, filtros e zoom.
+ * Renderização das estantes de madeira, busca, filtros e zoom.
  */
 
-function renderShelf() {
-  const wrapper = document.getElementById('shelfWrapper');
-  const searchEl = document.getElementById('searchInput');
-  const courseEl = document.getElementById('courseSelectFilter');
-  const formatEl = document.getElementById('formatSelectFilter');
-  const zoomEl = document.getElementById('zoomRange');
-  const statusBar = document.getElementById('shelfFilterStatus');
-  const statusText = document.getElementById('shelfFilterStatusText');
+// Filtra os livros conforme busca, categoria, curso, formato e botões laterais
+function filtrarLivros() {
+  const busca = document.getElementById('searchInput').value.trim().toLowerCase();
+  const cursoFiltro = document.getElementById('courseSelectFilter').value;
+  const formatoFiltro = document.getElementById('formatSelectFilter').value;
+  const cursoUsuario = appState.currentUser ? appState.currentUser.course : 'ADS';
 
-  if (!wrapper || !searchEl || !courseEl || !formatEl || !zoomEl) return;
+  const resultado = [];
+  for (const livro of appState.books || []) {
+    const textoBusca = [
+      livro.title,
+      livro.author,
+      livro.course,
+      livro.category,
+      livro.synopsis,
+      appState.courses && appState.courses[livro.course],
+    ].filter(Boolean).join(' ').toLowerCase();
 
-  const query = searchEl.value.trim().toLowerCase();
-  const courseFilter = courseEl.value;
-  const formatFilter = formatEl.value;
-  const zoom = parseFloat(zoomEl.value) || 1;
-  const userCourse = (appState.currentUser && appState.currentUser.course) ? appState.currentUser.course : 'ADS';
+    if (busca && !textoBusca.includes(busca)) continue;
+    if (activeCategory !== 'TODOS' && livro.category !== activeCategory) continue;
+    if (cursoFiltro !== 'TODOS' && livro.course !== cursoFiltro) continue;
+    if (formatoFiltro !== 'TODOS' && livro.format !== formatoFiltro) continue;
+    if (onlyRecommended && livro.course !== cursoUsuario) continue;
+    if (onlyTopRated && Number(livro.rating) < 4.8) continue;
 
-  const filtered = appState.books.filter(b => {
-    const fullCourseName = (appState.courses[b.course] || '').toLowerCase();
-    const matchQuery = !query || (
-      b.title.toLowerCase().includes(query) ||
-      b.author.toLowerCase().includes(query) ||
-      b.course.toLowerCase().includes(query) ||
-      fullCourseName.includes(query) ||
-      b.category.toLowerCase().includes(query) ||
-      (b.synopsis || '').toLowerCase().includes(query)
-    );
-    const matchCat = activeCategory === 'TODOS' ? true : b.category === activeCategory;
-    const matchCourse = courseFilter === 'TODOS' ? true : b.course === courseFilter;
-    const matchFormat = formatFilter === 'TODOS' ? true : b.format === formatFilter;
-    const matchRec = onlyRecommended ? b.course === userCourse : true;
-    const matchTop = onlyTopRated ? Number(b.rating) >= 4.8 : true;
-    return matchQuery && matchCat && matchCourse && matchFormat && matchRec && matchTop;
-  });
+    resultado.push(livro);
+  }
+  return resultado;
+}
 
-  const activeFiltersDesc = [];
-  if (onlyRecommended) activeFiltersDesc.push(`Para Meu Curso (${userCourse})`);
-  if (onlyTopRated) activeFiltersDesc.push('Mais Avaliados (★ ≥ 4.8)');
-  if (activeCategory !== 'TODOS') activeFiltersDesc.push(`Prateleira: ${activeCategory}`);
-  if (courseFilter !== 'TODOS') activeFiltersDesc.push(`Curso: ${courseFilter}`);
-  if (formatFilter !== 'TODOS') activeFiltersDesc.push(`Formato: ${formatFilter}`);
-  if (query) activeFiltersDesc.push(`Busca: "${query}"`);
-
-  if (statusBar && statusText) {
-    if (activeFiltersDesc.length > 0) {
-      statusText.textContent = `Filtros ativos: ${activeFiltersDesc.join(' • ')} (${filtered.length} ${filtered.length === 1 ? 'obra' : 'obras'})`;
-      statusBar.classList.remove('hidden');
-    } else {
-      statusBar.classList.add('hidden');
-    }
+// Monta o HTML de um card de livro na estante
+function criarCardLivroHtml(livro, largura, altura) {
+  // Se o livro tiver imagem de capa, exibe apenas a capa sem letras por cima
+  if (livro.cover) {
+    return `
+      <a href="obra.php?id=${livro.id}" title="${escapeHtml(livro.title)}"
+        style="width: ${largura}px; height: ${altura}px;"
+        class="book-item block shrink-0 cursor-pointer rounded-lg relative overflow-hidden ${escapeHtml(livro.bg)}">
+        <img src="${escapeHtml(livro.cover)}" alt="${escapeHtml(livro.title)}" class="w-full h-full object-cover" />
+        <div class="absolute inset-0 book-spine-gloss pointer-events-none"></div>
+      </a>`;
   }
 
-  const categoriesToRender = activeCategory === 'TODOS'
-    ? appState.categories.filter(cat => filtered.some(b => b.category === cat))
-    : [activeCategory];
+  // Caso não tenha capa, mostra o card colorido com título, autor e nota
+  const disponivel = Number(livro.stock) > 0;
+  const corBolinha = disponivel ? 'bg-emerald-400' : 'bg-amber-300';
 
-  if (categoriesToRender.length === 0 || filtered.length === 0) {
+  return `
+    <a href="obra.php?id=${livro.id}" style="width: ${largura}px; height: ${altura}px;"
+      class="book-item shrink-0 cursor-pointer rounded-lg relative overflow-hidden flex flex-col justify-between p-3 text-white ${escapeHtml(livro.bg)}">
+      <div class="absolute inset-0 book-spine-gloss pointer-events-none"></div>
+      <div class="relative z-10 flex items-center justify-between">
+        <span class="px-1.5 py-0.5 rounded bg-black/40 text-[9px] font-extrabold uppercase">${escapeHtml(livro.course)}</span>
+        <span class="w-2 h-2 rounded-full ${corBolinha}"></span>
+      </div>
+      <div class="relative z-10 my-auto pt-2">
+        <h3 class="font-bold text-xs leading-snug line-clamp-3">${escapeHtml(livro.title)}</h3>
+        <p class="text-[10px] text-white/85 mt-1.5 line-clamp-1">${escapeHtml(livro.author)}</p>
+      </div>
+      <div class="relative z-10 flex items-center justify-between pt-2 border-t border-white/15 text-[10px] font-bold">
+        <span class="text-amber-300">★ ${Number(livro.rating).toFixed(1)}</span>
+        <span class="opacity-90">${escapeHtml(livro.format)}</span>
+      </div>
+    </a>`;
+}
+
+// Desenha todas as prateleiras na tela
+function renderShelf() {
+  const wrapper = document.getElementById('shelfWrapper');
+  if (!wrapper) return;
+
+  const zoom = parseFloat(document.getElementById('zoomRange').value) || 1;
+  const filtrados = filtrarLivros();
+
+  // Mostra barra informando quantos livros passaram no filtro
+  const statusBar = document.getElementById('shelfFilterStatus');
+  const temFiltro = activeCategory !== 'TODOS' || onlyRecommended || onlyTopRated ||
+    document.getElementById('searchInput').value.trim() !== '' ||
+    document.getElementById('courseSelectFilter').value !== 'TODOS' ||
+    document.getElementById('formatSelectFilter').value !== 'TODOS';
+
+  statusBar.classList.toggle('hidden', !temFiltro);
+  if (temFiltro) {
+    document.getElementById('shelfFilterStatusText').textContent = `Mostrando ${filtrados.length} obra(s) filtrada(s).`;
+  }
+
+  if (filtrados.length === 0) {
     wrapper.innerHTML = `<div class="p-12 text-center text-sm font-semibold text-stone-600 dark:text-stone-300">Nenhuma obra encontrada para este filtro.</div>`;
     return;
   }
 
-  const cardW = Math.round(138 * zoom);
-  const cardH = Math.round(192 * zoom);
+  const largura = Math.round(138 * zoom);
+  const altura = Math.round(192 * zoom);
+  const categoriasDosLivros = [...new Set(filtrados.map(livro => livro.category || 'Sem categoria'))];
+  const categorias = activeCategory === 'TODOS'
+    ? [
+        ...(appState.categories || []).filter(cat => categoriasDosLivros.includes(cat)),
+        ...categoriasDosLivros.filter(cat => !(appState.categories || []).includes(cat)),
+      ]
+    : [activeCategory];
 
-  wrapper.innerHTML = categoriesToRender.map(catName => {
-    const shelfBooks = filtered.filter(b => b.category === catName);
-    if (shelfBooks.length === 0) return '';
+  let html = '';
+  for (const cat of categorias) {
+    const livrosDaPrateleira = filtrados.filter(b => (b.category || 'Sem categoria') === cat);
+    if (livrosDaPrateleira.length === 0) continue;
 
-    return `
+    let cardsHtml = '';
+    for (const livro of livrosDaPrateleira) {
+      cardsHtml += criarCardLivroHtml(livro, largura, altura);
+    }
+
+    html += `
       <div class="shelf-row-cavity pt-5 px-4 md:px-6">
         <div class="flex items-end gap-4 md:gap-5 overflow-x-auto pb-1.5">
-          <div class="shrink-0 w-28 sm:w-32 mb-4 bg-white/95 dark:bg-stone-900/95 rounded-2xl p-3 shadow-md border border-[#e3d7c3] dark:border-stone-700 text-center">
-            <p class="text-[11px] font-extrabold text-[#2c251e] dark:text-stone-100 leading-snug">${escapeHtml(catName)}</p>
-            <span class="inline-block mt-2 px-2.5 py-0.5 rounded-full bg-[#7a5c3c] text-white text-[10px] font-bold">
-              ${shelfBooks.length} ${shelfBooks.length === 1 ? 'obra' : 'obras'}
-            </span>
-          </div>
-
-          <div class="flex items-end gap-4">
-            ${shelfBooks.map(book => `
-              <div onclick="openBookModal(${Number(book.id)})"
-                style="width: ${cardW}px; height: ${cardH}px;"
-                class="book-item shrink-0 cursor-pointer rounded-lg relative overflow-hidden flex flex-col justify-between p-3 text-white ${escapeHtml(book.bg)}">
-                ${book.cover ? `<img src="${escapeHtml(book.cover)}" alt="${escapeHtml(book.title)}" class="absolute inset-0 w-full h-full object-cover" /><div class="absolute inset-0 book-cover-scrim pointer-events-none"></div>` : ''}
-                <div class="absolute inset-0 book-spine-gloss pointer-events-none"></div>
-
-                <div class="relative z-10 flex items-center justify-between">
-                  <span class="px-1.5 py-0.5 rounded bg-black/40 text-[9px] font-extrabold uppercase tracking-wider">${escapeHtml(book.course)}</span>
-                  <span class="w-2 h-2 rounded-full ${Number(book.stock) > 0 ? 'bg-emerald-400' : 'bg-amber-300'}" title="${Number(book.stock) > 0 ? 'Disponível físico' : 'Somente digital'}"></span>
-                </div>
-
-                <div class="relative z-10 my-auto pt-2">
-                  <h3 class="font-bold text-xs leading-snug line-clamp-3 drop-shadow-sm">${escapeHtml(book.title)}</h3>
-                  <p class="text-[10px] text-white/85 mt-1.5 line-clamp-1">${escapeHtml(book.author)}</p>
-                </div>
-
-                <div class="relative z-10 flex items-center justify-between pt-2 border-t border-white/15 text-[10px] font-bold">
-                  <span class="text-amber-300">★ ${Number(book.rating).toFixed(1)}</span>
-                  <span class="opacity-90">${escapeHtml(book.format)}</span>
-                </div>
-              </div>
-            `).join('')}
-          </div>
+          <button type="button" onclick="setShelfCategory(${escapeHtml(JSON.stringify(cat))})"
+            aria-pressed="${activeCategory === cat}" aria-label="Filtrar por ${escapeHtml(cat)}" title="Filtrar por ${escapeHtml(cat)}"
+            class="shelf-category-card shrink-0 w-28 sm:w-32 mb-4 cursor-pointer bg-white/95 dark:bg-stone-900/95 rounded-2xl p-3 shadow-md border border-[#e3d7c3] dark:border-stone-700 text-center transition hover:-translate-y-0.5">
+            <p class="text-[11px] font-extrabold text-[#2c251e] dark:text-stone-100">${escapeHtml(cat)}</p>
+            <span class="inline-block mt-2 px-2.5 py-0.5 rounded-full bg-[#7a5c3c] text-white text-[10px] font-bold">${livrosDaPrateleira.length} obra(s)</span>
+            <span class="block mt-1 text-[9px] font-semibold text-stone-500 dark:text-stone-400">${activeCategory === cat ? 'Categoria selecionada' : 'Filtrar categoria'}</span>
+          </button>
+          <div class="flex items-end gap-4">${cardsHtml}</div>
         </div>
         <div class="wood-plank w-full mb-3"></div>
-      </div>
-    `;
-  }).join('');
-}
+      </div>`;
+  }
 
-function updateCategoryPillsUI() {
-  document.querySelectorAll('.cat-pill').forEach(btn => {
-    const isActive = btn.dataset.cat === activeCategory;
-    btn.classList.toggle('is-active', isActive);
-    if (isActive) {
-      btn.className = 'cat-pill is-active px-4 py-1.5 rounded-full text-xs font-bold bg-[#4a3723] text-white whitespace-nowrap shadow-sm transition';
-    } else {
-      btn.className = 'cat-pill px-4 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 border border-[#e3d9c6] dark:border-stone-700 hover:bg-[#f2e9d8] dark:hover:bg-stone-700 whitespace-nowrap transition';
-    }
+  if (!html) {
+    wrapper.innerHTML = `<div class="p-12 text-center text-sm font-semibold text-stone-600 dark:text-stone-300">Nenhuma obra encontrada para este filtro.</div>`;
+    return;
+  }
+
+  wrapper.innerHTML = html;
+  wrapper.querySelectorAll('.shelf-category-card').forEach(button => {
+    button.classList.toggle('is-selected', button.getAttribute('aria-pressed') === 'true');
   });
 }
 
+// Seleciona uma categoria pela caixa da estante ou pelo menu de filtros
 function setShelfCategory(cat) {
   activeCategory = cat;
-  onlyRecommended = false;
-  onlyTopRated = false;
-  updateCategoryPillsUI();
+  document.getElementById('categorySelectFilter').value = cat;
+
   switchTab('estantes');
   renderShelf();
+  syncShelfQuickFiltersUI();
+}
+
+function syncShelfQuickFiltersUI() {
+  const recommendedBtn = document.getElementById('filterRecommendedBtn');
+  const topRatedBtn = document.getElementById('filterTopRatedBtn');
+
+  if (recommendedBtn) {
+    recommendedBtn.classList.toggle('is-active', onlyRecommended);
+    recommendedBtn.setAttribute('aria-pressed', String(onlyRecommended));
+  }
+  if (topRatedBtn) {
+    topRatedBtn.classList.toggle('is-active', onlyTopRated);
+    topRatedBtn.setAttribute('aria-pressed', String(onlyTopRated));
+  }
 }
 
 function filterRecommended() {
   onlyRecommended = !onlyRecommended;
   onlyTopRated = false;
   switchTab('estantes', true);
-  setActiveSidebarBtn(onlyRecommended ? 'side-recomendados' : 'side-estantes');
+  setActiveSidebarBtn('side-estantes');
+  syncShelfQuickFiltersUI();
   renderShelf();
 }
 
@@ -145,32 +177,22 @@ function filterTopRated() {
   onlyTopRated = !onlyTopRated;
   onlyRecommended = false;
   switchTab('estantes', true);
-  setActiveSidebarBtn(onlyTopRated ? 'side-avaliados' : 'side-estantes');
+  setActiveSidebarBtn('side-estantes');
+  syncShelfQuickFiltersUI();
   renderShelf();
 }
 
 function resetShelfFiltersAndShow() {
-  activeCategory = 'TODOS';
+  document.getElementById('searchInput').value = '';
+  document.getElementById('courseSelectFilter').value = 'TODOS';
+  document.getElementById('formatSelectFilter').value = 'TODOS';
   onlyRecommended = false;
   onlyTopRated = false;
-  const searchEl = document.getElementById('searchInput');
-  const courseEl = document.getElementById('courseSelectFilter');
-  const formatEl = document.getElementById('formatSelectFilter');
-  if (searchEl) searchEl.value = '';
-  if (courseEl) courseEl.value = 'TODOS';
-  if (formatEl) formatEl.value = 'TODOS';
   closeAllPopovers();
-  updateCategoryPillsUI();
-  switchTab('estantes');
-  renderShelf();
+  setShelfCategory('TODOS');
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  const searchEl = document.getElementById('searchInput');
-  const zoomEl = document.getElementById('zoomRange');
-  if (searchEl) searchEl.addEventListener('input', renderShelf);
-  if (zoomEl) zoomEl.addEventListener('input', renderShelf);
-
-
-  
+  document.getElementById('searchInput').addEventListener('input', renderShelf);
+  document.getElementById('zoomRange').addEventListener('input', renderShelf);
 });

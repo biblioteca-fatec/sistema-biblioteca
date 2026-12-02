@@ -1,0 +1,9 @@
+/* Estilos específicos da seção perfil.php */
+
+.perfil-section .perfil-card {
+  transition: box-shadow 0.2s ease;
+}
+
+.perfil-section .perfil-card:focus-within {
+  box-shadow: 0 8px 22px rgba(74, 55, 35, 0.08);
+}
