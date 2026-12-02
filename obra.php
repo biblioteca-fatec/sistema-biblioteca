@@ -232,7 +232,7 @@ if ($livro) {
 
               <div class="text-center text-[11px] text-stone-500 dark:text-stone-400">ou</div>
 
-              <button type="button" onclick="toggleReaderBox()" class="w-full py-3 px-4 rounded-xl bg-[#4a3723] text-white border-2 border-amber-400 font-bold hover:opacity-95 transition flex items-center justify-center gap-2 shadow">
+              <button type="button" class="w-full py-3 px-4 rounded-xl bg-[#4a3723] text-white border-2 border-amber-400 font-bold flex items-center justify-center gap-2 shadow">
                 <span>📖</span>
                 <span>Leia Online</span>
               </button>
@@ -273,27 +273,6 @@ if ($livro) {
             <button type="button" onclick="toggleAudioBanner()" class="px-3 py-2 rounded-xl bg-[#f2eadc] dark:bg-stone-800 border border-[#d6c7ae] dark:border-stone-700 font-semibold">
               Fechar
             </button>
-          </div>
-        </section>
-
-        <!-- LEITOR SIMPLES (Abre apenas ao clicar em "Leia Online") -->
-        <section id="simpleReaderBox" class="hidden bg-[#fbf8f2] dark:bg-[#1b1815] border border-[#d6c7ae] dark:border-stone-800 rounded-3xl p-4 sm:p-6 space-y-4 shadow">
-          <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#e5dccb] dark:border-stone-800">
-            <div>
-              <h2 class="font-bold text-base">📖 Leitura Online — <?= e($livro['title']) ?></h2>
-              <p class="text-xs text-stone-500 dark:text-stone-400">Leitura direta na plataforma sem download</p>
-            </div>
-            <div class="flex items-center gap-2 text-xs">
-              <button id="readerLangBtn" type="button" onclick="toggleLanguage()" class="px-3 py-1.5 rounded-lg bg-[#f2eadc] dark:bg-stone-800 border border-[#d6c7ae] dark:border-stone-700 font-semibold">
-                🌐 Idioma: Original (PT)
-              </button>
-              <button type="button" onclick="toggleReaderBox()" class="px-3 py-1.5 rounded-lg bg-[#f2eadc] dark:bg-stone-800 border border-[#d6c7ae] dark:border-stone-700 font-semibold">
-                Fechar
-              </button>
-            </div>
-          </div>
-          <div class="bg-white dark:bg-stone-950 p-5 sm:p-6 rounded-2xl border border-[#e5dccb] dark:border-stone-800 font-serif-book text-sm leading-relaxed">
-            <div id="pdfTextArea" class="space-y-3"></div>
           </div>
         </section>
 
@@ -390,10 +369,6 @@ if ($livro) {
           <details class="p-3 rounded-xl bg-[#f2eadc] dark:bg-stone-900 border border-[#e5dccb] dark:border-stone-800">
             <summary class="font-bold cursor-pointer">Como funciona a reserva de exemplar físico na Fatec?</summary>
             <p class="text-stone-600 dark:text-stone-300 mt-2">Ao clicar em "Reservar Exemplar Físico", o livro fica reservado no seu RA e aparece na aba Empréstimos da página inicial com a data de devolução.</p>
-          </details>
-          <details class="p-3 rounded-xl bg-[#f2eadc] dark:bg-stone-900 border border-[#e5dccb] dark:border-stone-800">
-            <summary class="font-bold cursor-pointer">Posso baixar o PDF ou apenas ler online?</summary>
-            <p class="text-stone-600 dark:text-stone-300 mt-2">A leitura é feita diretamente nesta página ("Leia Online"), permitindo grifar trechos, traduzir (PT/EN), ouvir audiobook e consultar o dicionário sem download.</p>
           </details>
         </section>
 

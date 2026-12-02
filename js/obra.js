@@ -77,17 +77,6 @@ function togglePanel(id) {
   if (el) el.classList.toggle('hidden');
 }
 
-// Abre ou fecha a leitura online simples
-function toggleReaderBox() {
-  const box = document.getElementById('simpleReaderBox');
-  if (!box) return;
-  const abrindo = box.classList.contains('hidden');
-  box.classList.toggle('hidden');
-  if (abrindo) {
-    box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  }
-}
-
 // Atualiza números de estoque, empréstimos, nota e avaliações na tela
 function syncBookStats() {
   const livro = getBook();
@@ -129,29 +118,6 @@ function syncBookStats() {
   if (statRating) statRating.textContent = 'Nota ' + Number(livro.rating).toFixed(1);
   if (statReviews) statReviews.textContent = avaliacoes.length + ' opinião(ões)';
   if (statLoans) statLoans.textContent = livro.loans + ' reserva(s)';
-}
-
-// 1. LEITURA ONLINE SIMPLES (PT / EN)
-function renderPdfContent() {
-  const livro = getBook();
-  const area = document.getElementById('pdfTextArea');
-  if (!livro || !area) return;
-
-  const paragrafos = isTranslated ? livro.excerptEn : livro.excerptPt;
-  let html = `<p class="font-sans text-xs uppercase tracking-wider text-stone-400">${escapeHtml(livro.title)} — ${escapeHtml(livro.author)}</p>`;
-  for (const p of paragrafos || [livro.synopsis]) {
-    html += `<p>${escapeHtml(p)}</p>`;
-  }
-  area.innerHTML = html;
-}
-
-function toggleLanguage() {
-  isTranslated = !isTranslated;
-  const btn = document.getElementById('readerLangBtn');
-  if (btn) {
-    btn.textContent = isTranslated ? '🌐 Idioma: Traduzido (EN)' : '🌐 Idioma: Original (PT)';
-  }
-  renderPdfContent();
 }
 
 // 2. AUDIOBOOK
@@ -330,7 +296,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  renderPdfContent();
   renderReviewsPage();
   syncBookStats();
 });
