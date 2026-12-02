@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/php/config.php';
-
+require_once __DIR__ . '/php/conecta.php';
 $state = getAppState();
 
 // Só redireciona para o sistema se o banco conectou e a sessão foi validada
