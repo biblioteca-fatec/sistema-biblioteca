@@ -13,7 +13,7 @@ $activeLoansCount = countActiveLoans($state);
 <link rel="stylesheet" href="<?= e($cssBase) ?>sidebar.css">
 
 <!-- SIDEBAR ESQUERDA -->
-<aside class="sidebar-panel w-[150px] sm:w-[170px] shrink-0 bg-[#fbf8f2] dark:bg-[#1b1815] border-r border-[#e5dccb] dark:border-stone-800 flex flex-col items-center py-3.5 justify-between z-30">
+<aside class="sidebar-panel w-[150px] sm:w-[140px] shrink-0 bg-[#fbf8f2] dark:bg-[#1b1815] border-r border-[#e5dccb] dark:border-stone-800 flex flex-col items-center py-3.5 justify-between z-30">
 
   <div class="flex flex-col items-center gap-4 w-full">
 
@@ -22,12 +22,12 @@ $activeLoansCount = countActiveLoans($state);
       type="button"
       onclick="resetShelfFiltersAndShow()"
       title="Voltar para Estantes"
-      class="cps_logo-btn w-full max-w-[100px] px-2 flex items-center justify-center hover:opacity-90 transition"
+      class="cps_logo-btn w-full max-w-[110px] px-2 flex items-center justify-center hover:opacity-90 transition"
     >
       <img
         src="img/cps_logo.png"
         alt="Fatec - Faculdade de Tecnologia"
-        class="w-full h-auto object-contain"
+        class="w-full h-auto object-contain relative -top-1 -left-1"
       >
     </button>
 
@@ -110,5 +110,15 @@ $activeLoansCount = countActiveLoans($state);
 
     </nav>
   </div>
+
+  <!-- IMAGEM DECORATIVA DE LIVROS NO RODAPÉ DA SIDEBAR -->
+<div class="sidebar-books-decoration">
+    <img
+        src="img/livros.png"
+        alt="Pilha de livros"
+          class="w-full h-auto object-contain"
+    >
+</div>
+
 
 </aside>

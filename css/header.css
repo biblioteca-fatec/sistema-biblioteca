@@ -1,5 +1,7 @@
+
 /* Estilos específicos da seção header.php */
 
+/* Notificações */
 .library-header .notification-badge {
   position: absolute;
   top: -0.3rem;
@@ -16,6 +18,7 @@
   text-align: center;
 }
 
+/* Botões de atalhos */
 .library-header .quick-filter-btn.is-active {
   background-color: #4a3723;
   color: #ffffff;
@@ -23,6 +26,7 @@
   font-weight: 700;
 }
 
+/* Menus suspensos */
 .library-header .header-popover {
   transform-origin: top right;
 }
@@ -35,6 +39,7 @@
   display: none;
 }
 
+/* Resumo do perfil */
 .profile-summary {
   border-color: #a7f3d0;
   background-color: #ecfdf5;
@@ -43,4 +48,37 @@
 .dark .profile-summary {
   border-color: #064e3b;
   background-color: rgba(2, 44, 34, 0.4);
+}
+
+/* Linha vermelha na divisão do cabeçalho */
+.header-main-row {
+  position: relative;
+  padding-bottom: 0;
+}
+
+/* Linha vermelha com laterais mais grossas */
+/* Linha vermelha: laterais grossas e centro fino */
+.header-main-row::after {
+    content: "";
+    position: absolute;
+    left: -175px;
+    right: -24px;
+    bottom: -2px;
+    height: 20px;
+    background-color: #b21e23;
+
+    clip-path: polygon(
+        0 100%,
+        10% 75%,
+        25% 40%,
+        50% 15%,
+        75% 40%,
+        90% 75%,
+        100% 100%,
+        100% 0,
+        0 0
+    );
+
+    z-index: 50;
+    pointer-events: none;
 }

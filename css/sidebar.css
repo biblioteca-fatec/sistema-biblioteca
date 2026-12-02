@@ -87,3 +87,23 @@
 .side-nav-btn.is-active:hover {
     background-color: #86212a !important;
 }
+/* IMAGEM DE LIVROS NO FINAL DA SIDEBAR */
+
+.sidebar-books-decoration {
+    width: 100%;
+    margin-top: auto;
+    padding: 8px 0 0;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    overflow: hidden;
+}
+
+.sidebar-books-decoration img {
+    display: block;
+    width: 125px;
+    max-width: 150%;
+    height: auto;
+    object-fit: contain;
+    object-position: bottom center;
+}
