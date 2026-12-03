@@ -26,7 +26,7 @@ Feito em **PHP + MySQL** (sem framework), com **Tailwind CSS** no front-end. O l
 - **Empréstimos:** aprovar reservas, renovar (+14 dias) e registrar devoluções.
 
 **administradores**
-- **Usuários:** cadastro, listagem e exclusão (o bibliotecário só cadastra alunos).
+- **Usuários:** cadastro, listagem e exclusão.
 
 ### Níveis de acesso
 
