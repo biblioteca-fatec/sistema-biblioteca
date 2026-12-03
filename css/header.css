@@ -82,8 +82,19 @@
 
   );
 
-  z-index: 50;
+  z-index: 0;
   pointer-events: none;
+}
+
+/* Mantém o conteúdo do cabeçalho acima da linha vermelha */
+.header-main-row > div {
+    position: relative;
+    z-index: 1;
+}
+
+/* Mantém os menus suspensos na frente da linha */
+.library-header .header-popover {
+    z-index: 60;
 }
 
 /* Adaptação para telas menores */
