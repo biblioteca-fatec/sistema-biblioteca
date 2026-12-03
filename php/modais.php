@@ -20,7 +20,7 @@ $currentUser = getCurrentUser($state);
     </div>
 
     <div class="px-5 py-2 bg-[#f2eadc] dark:bg-stone-900 border-b border-[#e5dccb] dark:border-stone-800 flex flex-wrap gap-2 text-xs font-bold">
-      <button type="button" onclick="setModalTab('info')" id="mtab-info" class="px-3.5 py-1.5 rounded-lg bg-[#4a3723] text-white">📖 Ficha, Reserva &amp; Avaliações</button>
+      <button type="button" onclick="setModalTab('info')" id="mtab-info" class="px-3.5 py-1.5 rounded-lg bg-[#4a3723] text-white">Ficha, Reserva &amp; Avaliações</button>
       <button type="button" onclick="setModalTab('reader')" id="mtab-reader" class="px-3.5 py-1.5 rounded-lg bg-white dark:bg-stone-800">📄 Leitor PDF, Grifo &amp; Dicionário</button>
     </div>
 
@@ -32,7 +32,7 @@ $currentUser = getCurrentUser($state);
           <div class="mt-4 w-full space-y-2 text-xs">
             <button type="button" id="reserveBookBtn" onclick="reserveBook()" class="w-full py-2.5 rounded-xl bg-[#4a3723] text-white font-bold hover:opacity-90 transition">📅 Pedir livro físico</button>
             <button type="button" onclick="saveToCollection()" class="w-full py-2 rounded-xl bg-[#efe7d8] dark:bg-stone-800 font-semibold hover:opacity-90 transition">⭐ Salvar na coleção</button>
-            <button type="button" onclick="shareNoDownload()" class="w-full py-2 rounded-xl border border-[#d6c7ae] dark:border-stone-700 font-semibold hover:bg-[#f3eadc] dark:hover:bg-stone-800 transition">🔗 Compartilhar Leitura (Sem Download)</button>
+            <button type="button" onclick="shareNoDownload()" class="w-full py-2 rounded-xl border border-[#d6c7ae] dark:border-stone-700 font-semibold hover:bg-[#f3eadc] dark:hover:bg-stone-800 transition">Compartilhar Leitura (Sem Download)</button>
           </div>
         </div>
 
@@ -44,7 +44,7 @@ $currentUser = getCurrentUser($state);
           </div>
 
           <div class="border-t border-[#e5dccb] dark:border-stone-800 pt-4">
-            <h4 class="font-bold text-sm mb-2">⭐ Avaliações dos Alunos e Professores</h4>
+            <h4 class="font-bold text-sm mb-2">Avaliações dos Alunos e Professores</h4>
             <form onsubmit="addReview(event)" class="flex flex-wrap gap-2 mb-3 text-xs">
               <select id="revStars" class="p-2 rounded-lg border dark:bg-stone-800 dark:border-stone-700">
                 <option value="5">★★★★★ (5.0)</option>
@@ -67,6 +67,10 @@ $currentUser = getCurrentUser($state);
             <button type="button" onclick="checkDictionary()" class="px-3 py-1.5 rounded-lg bg-sky-700 text-white font-bold hover:bg-sky-800 transition">📖 Dicionário</button>
             <button type="button" onclick="toggleLanguage()" id="readerLangBtn" class="px-3 py-1.5 rounded-lg bg-white dark:bg-stone-800 font-semibold">🌐 Idioma: Original (PT)</button>
           </div>
+          <div class="flex items-center gap-2 bg-[#4a3723] text-white px-3 py-1.5 rounded-lg">
+            <button type="button" onclick="toggleAudio()" id="audioBtn" class="font-bold">Audiobook</button>
+            <span id="audioTime" class="font-mono text-[11px]">Continua de 03:40</span>
+          </div>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -80,11 +84,11 @@ $currentUser = getCurrentUser($state);
 
           <div class="space-y-3 text-xs">
             <div class="p-3.5 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800">
-              <p class="font-bold text-sky-900 dark:text-sky-300 mb-1">📖 Dicionário Acadêmico</p>
+              <p class="font-bold text-sky-900 dark:text-sky-300 mb-1"> Dicionário Acadêmico</p>
               <p id="dictOutput" class="text-stone-600 dark:text-stone-300">Selecione uma palavra no texto e clique em "Dicionário".</p>
             </div>
             <div class="p-3.5 rounded-xl bg-amber-50 dark:bg-stone-900 border border-amber-200 dark:border-stone-800">
-              <p class="font-bold text-amber-900 dark:text-amber-300 mb-2">🖍️ Trechos Grifados</p>
+              <p class="font-bold text-amber-900 dark:text-amber-300 mb-2"> Trechos Grifados</p>
               <div id="highlightsBox" class="space-y-1.5 max-h-48 overflow-y-auto"></div>
             </div>
           </div>

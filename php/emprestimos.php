@@ -10,7 +10,7 @@ $cssBase = getCssBase(__FILE__);
 <!-- ABA 3: EMPRÉSTIMOS E RESERVAS -->
 <section id="tab-emprestimos" class="emprestimos-section hidden bg-[#fbf8f2] dark:bg-[#1b1815] p-5 rounded-2xl border border-[#e5dccb] dark:border-stone-800 space-y-4">
   <div>
-    <h2 class="text-lg font-bold">🕒 Meus Empréstimos &amp; Reservas Online</h2>
+    <h2 class="text-lg font-bold">Meus Empréstimos &amp; Reservas Online</h2>
     <p class="text-xs text-stone-500 dark:text-stone-400">Acompanhe prazos, pedidos de renovação e solicitações de exemplares físicos nesta tela.</p>
   </div>
   <div class="overflow-x-auto">

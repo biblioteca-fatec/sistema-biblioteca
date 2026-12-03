@@ -14,7 +14,7 @@ $courses = $state['courses'] ?? [];
 
   <div class="bg-[#fbf8f2] dark:bg-[#1b1815] p-5 rounded-2xl border border-[#e5dccb] dark:border-stone-800">
     <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
-      <h2 class="text-lg font-bold">📚 Gestão de Livros (Acervo)</h2>
+      <h2 class="text-lg font-bold">Gestão de Livros (Acervo)</h2>
       <span id="formEditIndicator" class="hidden px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900">Editando obra existente</span>
     </div>
     <p class="text-xs text-stone-500 dark:text-stone-400">Cadastre, edite e remova obras, com upload e remoção de capa. Use os filtros da tabela para localizar livros no acervo.</p>
@@ -89,7 +89,7 @@ $courses = $state['courses'] ?? [];
 
   <!-- Relatório do acervo: filtros, ordenação e paginação -->
   <div class="bg-[#fbf8f2] dark:bg-[#1b1815] p-5 rounded-2xl border border-[#e5dccb] dark:border-stone-800">
-    <h2 class="text-lg font-bold mb-3">📊 Obras do acervo</h2>
+    <h2 class="text-lg font-bold mb-3">Obras do acervo</h2>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs mb-2">
       <div class="lg:col-span-2">
@@ -158,7 +158,11 @@ $courses = $state['courses'] ?? [];
       </div>
     </div>
 
-    <div class="overflow-x-auto mt-10">
+  <!-- Relatório Ordenável -->
+  <div class="bg-[#fbf8f2] dark:bg-[#1b1815] p-5 rounded-2xl border border-[#e5dccb] dark:border-stone-800">
+    <h2 class="text-lg font-bold mb-1">Relatório Gerencial Ordenável</h2>
+    <p class="text-xs text-stone-500 dark:text-stone-400 mb-3">Clique nas colunas para ordenar os registros.</p>
+    <div class="overflow-x-auto">
       <table class="gestao-report-table w-full text-left text-xs">
         <thead class="bg-[#efe7d8] dark:bg-stone-800 font-bold uppercase cursor-pointer">
           <tr>
