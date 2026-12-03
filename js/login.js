@@ -1,5 +1,5 @@
 /**
- * Tela de login: acesso de aluno/funcionário e auto-cadastro de aluno (via php/api.php).
+ * Tela de login: acesso de aluno ou funcionário (via php/api.php).
  */
 
 const TIPOS_ACESSO = {
@@ -9,14 +9,11 @@ const TIPOS_ACESSO = {
 
 let tipoAcesso = 'aluno';
 
-const viewLogin = document.getElementById('viewLogin');
-const viewCadastro = document.getElementById('viewCadastro');
 const formEl = document.getElementById('loginForm');
 const raEl = document.getElementById('loginRa');
 const senhaEl = document.getElementById('loginSenha');
 const feedbackEl = document.getElementById('loginFeedback');
 const botaoEl = document.getElementById('loginSubmit');
-const regFeedbackEl = document.getElementById('registerFeedback');
 
 function mostrarFeedback(el, mensagem, tipo) {
   el.textContent = mensagem;
@@ -40,14 +37,6 @@ async function chamarApi(corpo) {
     throw new Error(dados.message || 'Erro ao processar solicitação.');
   }
   return dados;
-}
-
-// ---------- Alternar entre login e cadastro ----------
-function mostrarVisao(nome) {
-  viewLogin.classList.toggle('hidden', nome !== 'login');
-  viewCadastro.classList.toggle('hidden', nome !== 'cadastro');
-  if (nome === 'login') raEl.focus();
-  else document.getElementById('regRa').focus();
 }
 
 // ---------- Login ----------
@@ -101,46 +90,5 @@ document.getElementById('recoverBtn').addEventListener('click', async () => {
     mostrarFeedback(feedbackEl, erro.message, 'erro');
   }
 });
-
-// ---------- Auto-cadastro de aluno ----------
-document.getElementById('registerForm').addEventListener('submit', async (event) => {
-  event.preventDefault();
-  const botao = document.getElementById('registerSubmit');
-  const ra = document.getElementById('regRa').value.trim();
-  const senha = document.getElementById('regSenha').value;
-  const senha2 = document.getElementById('regSenha2').value;
-
-  if (senha !== senha2) {
-    mostrarFeedback(regFeedbackEl, 'As senhas não conferem.', 'erro');
-    return;
-  }
-
-  botao.disabled = true;
-  limparFeedback(regFeedbackEl);
-  try {
-    const res = await chamarApi({
-      action: 'register_student',
-      ra,
-      name: document.getElementById('regNome').value.trim(),
-      email: document.getElementById('regEmail').value.trim(),
-      course: document.getElementById('regCurso').value,
-      password: senha,
-      password2: senha2,
-    });
-    document.getElementById('registerForm').reset();
-    mostrarVisao('login');
-    selecionarTipo('aluno');
-    raEl.value = ra;
-    senhaEl.focus();
-    mostrarFeedback(feedbackEl, res.message + ' Entre com seu RA e sua senha.', 'ok');
-  } catch (erro) {
-    mostrarFeedback(regFeedbackEl, erro.message, 'erro');
-  } finally {
-    botao.disabled = false;
-  }
-});
-
-document.getElementById('goCadastroBtn').addEventListener('click', () => mostrarVisao('cadastro'));
-document.getElementById('goLoginBtn').addEventListener('click', () => mostrarVisao('login'));
 
 raEl.focus();

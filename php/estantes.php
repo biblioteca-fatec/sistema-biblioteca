@@ -5,7 +5,7 @@ if (!isset($state)) {
 }
 $cssBase = getCssBase(__FILE__);
 ?>
-<link rel="stylesheet" href="<?= e($cssBase) ?>estantes.css">
+<link rel="stylesheet" href="<?= e($cssBase) ?>estantes.css?v=<?= (int) filemtime(dirname(__DIR__) . '/css/estantes.css') ?>">
 
 <!-- ABA 1: ESTANTE DE MADEIRA COM PLAQUINHAS POR PRATELEIRA -->
 <section id="tab-estantes">

@@ -1,5 +1,5 @@
 /**
- * Modais: Detalhes do Livro, Leitor PDF, Grifo, Dicionário, Audiobook e VLibras.
+ * Modais: Detalhes do Livro, Leitor PDF, Grifo, Dicionário e VLibras.
  */
 
 function handleBackdropClick(event, modalId, fecharFn) {
@@ -21,13 +21,29 @@ function openBookModal(id) {
   document.getElementById('modalFormat').textContent = livro.format;
   document.getElementById('modalSynopsis').textContent = livro.synopsis;
 
-  // Atualiza botão de reserva conforme o estoque
+  // Atualiza botão conforme estoque e empréstimos do usuário atual
   const btnReserva = document.getElementById('reserveBookBtn');
   const semEstoque = Number(livro.stock) <= 0;
-  btnReserva.disabled = semEstoque;
-  btnReserva.classList.toggle('opacity-50', semEstoque);
-  btnReserva.classList.toggle('cursor-not-allowed', semEstoque);
-  btnReserva.textContent = semEstoque ? '📅 Sem Exemplar Físico Disponível' : '📅 Reservar Exemplar Físico';
+  const raAtual = (appState.currentUser || {}).ra;
+  const emprestimoAtual = (appState.loans || []).find(emp =>
+    Number(emp.bookId) === Number(livro.id) && emp.ra === raAtual && emp.status !== 'Devolvido'
+  );
+  const aguardandoAprovacao = emprestimoAtual && emprestimoAtual.status === 'Solicitado';
+  const livroDigital = livro.format !== 'FÍSICO';
+  btnReserva.disabled = livroDigital || semEstoque || Boolean(emprestimoAtual);
+  btnReserva.classList.toggle('opacity-50', btnReserva.disabled);
+  btnReserva.classList.toggle('cursor-not-allowed', btnReserva.disabled);
+  btnReserva.textContent = aguardandoAprovacao
+    ? '📅 Pedido aguardando aprovação'
+    : emprestimoAtual
+      ? '📅 Estoque esgotado no momento'
+      : livroDigital
+        ? '📅 Sem exemplar físico'
+        : semEstoque
+          ? '📅 Sem Exemplar Físico Disponível'
+          : Number(appState.currentRole) === 1
+            ? '📅 Pedir livro físico'
+            : '📅 Reservar Exemplar Físico';
 
   // Mostra capa ou card colorido padrão
   const coverBox = document.getElementById('modalCoverBox');
@@ -50,8 +66,41 @@ function openBookModal(id) {
 }
 
 function closeBookModal() {
-  stopAudioTimer();
   document.getElementById('bookModal').classList.add('hidden');
+}
+
+async function reserveBook() {
+  if (!selectedBookId) return;
+
+  const bookId = selectedBookId;
+  try {
+    const res = await apiRequest('reserve_book', { bookId });
+    if (typeof renderShelf === 'function') renderShelf();
+    openBookModal(bookId);
+    showToast(res.message, 'success');
+  } catch (erro) {
+    showToast(erro.message, 'error');
+  }
+}
+
+function saveToCollection() {
+  const livro = (appState.books || []).find(item => Number(item.id) === Number(selectedBookId));
+  if (!livro) return;
+
+  openCollectionPicker(appState.collections || [], livro.id, async collectionId => {
+    try {
+      const payload = await anexarSenhaConfirmacao('add_to_collection', {
+        bookId: livro.id,
+        collectionId,
+      });
+      const res = await apiRequest('add_to_collection', payload);
+      if (typeof renderShelf === 'function') renderShelf();
+      openBookModal(livro.id);
+      showToast(res.message, 'success');
+    } catch (erro) {
+      showToast(erro.message, 'error');
+    }
+  });
 }
 
 function setModalTab(aba) {
@@ -135,35 +184,6 @@ function checkDictionary() {
   out.innerHTML = chave
     ? `<strong>${escapeHtml(chave.toUpperCase())}:</strong> ${escapeHtml(glossario[chave])}`
     : `<strong>${escapeHtml(selecao)}:</strong> Conceito técnico da bibliografia Fatec.`;
-}
-
-// 3. AUDIOBOOK (CRONÔMETRO SIMPLES)
-function formatAudioTime(segundos) {
-  const min = String(Math.floor(segundos / 60)).padStart(2, '0');
-  const seg = String(segundos % 60).padStart(2, '0');
-  return `${min}:${seg}`;
-}
-
-function stopAudioTimer() {
-  isPlayingAudio = false;
-  clearInterval(audioTimerId);
-  document.getElementById('audioBtn').textContent = '▶️ Audiobook';
-  document.getElementById('audioTime').textContent = 'Salvo em ' + formatAudioTime(audioSeconds);
-}
-
-function toggleAudio() {
-  if (isPlayingAudio) {
-    stopAudioTimer();
-    return;
-  }
-  isPlayingAudio = true;
-  document.getElementById('audioBtn').textContent = '⏸️ Pausar';
-  document.getElementById('audioTime').textContent = 'Ouvindo ' + formatAudioTime(audioSeconds) + '...';
-
-  audioTimerId = setInterval(() => {
-    audioSeconds += 1;
-    document.getElementById('audioTime').textContent = 'Ouvindo ' + formatAudioTime(audioSeconds) + '...';
-  }, 1000);
 }
 
 function shareNoDownload() {
