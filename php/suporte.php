@@ -35,6 +35,5 @@ $userCourse = $currentUser['course'] ?? 'ADS';
   </div>
 
   
-    
-  </div>
+
 </section>
