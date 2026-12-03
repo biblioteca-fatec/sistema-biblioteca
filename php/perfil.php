@@ -30,7 +30,7 @@ $currentUser = getCurrentUser($state);
 
     <div class="perfil-card bg-[#fbf8f2] dark:bg-[#1b1815] p-5 rounded-2xl border border-[#e5dccb] dark:border-stone-800">
       <h2 class="text-lg font-bold mb-1">🔑 Alterar Senha</h2>
-      <p class="text-xs text-stone-500 dark:text-stone-400 mb-4">Use pelo menos 8 caracteres. A nova senha é gravada com um novo salt e hash SHA-256.</p>
+      <p class="text-xs text-stone-500 dark:text-stone-400 mb-4">Use pelo menos 8 caracteres.</p>
       <form id="passwordForm" onsubmit="submitChangePassword(event)" class="space-y-3 text-xs">
         <div>
           <label for="perfilSenhaAtual" class="font-bold block mb-1">Senha atual</label>

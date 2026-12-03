@@ -127,6 +127,10 @@ if ($livro) {
           $pedidoPendente = $emprestimoAtual && $emprestimoAtual['status'] === 'Solicitado';
           $reservaDesabilitada = $livroDigital || $semEstoque || (bool) $emprestimoAtual;
           $cursoNome = $cursos[$livro['course']] ?? $livro['course'];
+          // Obra física tem exemplares e reserva; obra com PDF tem leitura online (pode ter os dois)
+          $temFisico = $livro['format'] === 'FÍSICO';
+          $temPdf = $livro['format'] === 'PDF' || !empty($livro['pdfUrl']);
+          $rotuloFormato = ($temFisico && $temPdf) ? 'FÍSICO + PDF' : $livro['format'];
         ?>
 
         <!-- BLOCO 1: HERO CARD PRINCIPAL -->
@@ -143,7 +147,7 @@ if ($livro) {
                 <div class="w-48 h-64 rounded-2xl shadow-xl overflow-hidden p-4 text-white flex flex-col justify-between <?= e($livro['bg']) ?>">
                   <div class="flex justify-between items-center text-[11px] font-bold">
                     <span class="px-2 py-0.5 rounded bg-black/30"><?= e($livro['course']) ?></span>
-                    <span class="px-2 py-0.5 rounded bg-white text-stone-900"><?= e($livro['format']) ?></span>
+                    <span class="px-2 py-0.5 rounded bg-white text-stone-900"><?= e($rotuloFormato) ?></span>
                   </div>
                   <div>
                     <p class="text-[11px] uppercase tracking-wider opacity-85 mb-1"><?= e($livro['category']) ?></p>
@@ -160,8 +164,8 @@ if ($livro) {
                 <span class="px-2.5 py-1 rounded-lg bg-[#f2eadc] dark:bg-stone-800 border border-[#d6c7ae] dark:border-stone-700 font-semibold">
                   Acervo Fatec
                 </span>
-                <span id="bookStatusBadge" class="px-2.5 py-1 rounded-lg font-semibold text-white <?= $semEstoque ? 'bg-stone-500' : 'bg-emerald-700' ?>">
-                  <?= $semEstoque ? 'Sem estoque físico' : 'Disponível' ?>
+                <span id="bookStatusBadge" class="px-2.5 py-1 rounded-lg font-semibold text-white <?= ($temFisico && $semEstoque) ? 'bg-stone-500' : 'bg-emerald-700' ?>">
+                  <?= !$temFisico ? 'Leitura online' : ($semEstoque ? 'Sem estoque físico' : 'Disponível') ?>
                 </span>
               </div>
             </div>
@@ -174,7 +178,7 @@ if ($livro) {
                 <p class="text-xs text-stone-500 dark:text-stone-400 mt-1.5">
                   por <strong class="text-[#2c251e] dark:text-stone-100"><?= e($livro['author']) ?></strong>
                   &nbsp;|&nbsp; Curso: <strong class="text-[#2c251e] dark:text-stone-100"><?= e($cursoNome) ?></strong>
-                  &nbsp;|&nbsp; Formato: <strong class="text-[#2c251e] dark:text-stone-100"><?= e($livro['format']) ?></strong>
+                  &nbsp;|&nbsp; Formato: <strong class="text-[#2c251e] dark:text-stone-100"><?= e($rotuloFormato) ?></strong>
                 </p>
                 <div class="flex flex-wrap items-center gap-2 mt-2 text-xs">
                   <span class="text-amber-500 font-bold text-sm">★★★★★</span>
@@ -219,6 +223,7 @@ if ($livro) {
                   <p class="text-stone-500 dark:text-stone-400 text-[11px]">Curso</p>
                   <p class="font-bold mt-0.5"><?= e($livro['course']) ?></p>
                 </div>
+                <?php if ($temFisico): ?>
                 <div class="p-2.5 rounded-xl bg-[#f2eadc] dark:bg-stone-900 border border-[#e5dccb] dark:border-stone-800">
                   <p class="text-stone-500 dark:text-stone-400 text-[11px]">Estoque Físico</p>
                   <p id="bookStockValue" class="font-bold mt-0.5"><?= (int) $livro['stock'] ?> unid.</p>
@@ -227,11 +232,13 @@ if ($livro) {
                   <p class="text-stone-500 dark:text-stone-400 text-[11px]">Empréstimos</p>
                   <p id="bookLoansValue" class="font-bold mt-0.5"><?= (int) $livro['loans'] ?></p>
                 </div>
+                <?php endif; ?>
               </div>
             </div>
 
             <!-- COLUNA DIREITA: PILHA DE AÇÕES -->
             <div class="lg:col-span-3 p-4 rounded-2xl bg-[#f2eadc] dark:bg-stone-900 border border-[#d6c7ae] dark:border-stone-800 space-y-2.5 text-xs">
+              <?php if ($temFisico): ?>
               <button
                 type="button"
                 id="reserveBookPageBtn"
@@ -241,13 +248,18 @@ if ($livro) {
                 <span>📅</span>
                 <span><?= $pedidoPendente ? 'Pedido aguardando aprovação' : ($emprestimoAtual ? 'Estoque esgotado no momento' : ($livroDigital ? 'Sem exemplar físico' : ($semEstoque ? 'Estoque esgotado no momento' : ($currentUser['role'] === 1 ? 'Pedir livro físico' : 'Reservar Exemplar Físico')))) ?></span>
               </button>
+              <?php endif; ?>
 
+              <?php if ($temFisico && $temPdf): ?>
               <div class="text-center text-[11px] text-stone-500 dark:text-stone-400">ou</div>
+              <?php endif; ?>
 
+              <?php if ($temPdf): ?>
               <button type="button" onclick="openBookPdf()" class="w-full py-3 px-4 rounded-xl bg-[#4a3723] text-white border-2 border-amber-400 font-bold flex items-center justify-center gap-2 shadow">
                 <span>📖</span>
                 <span>Leia Online</span>
               </button>
+              <?php endif; ?>
 
               <button type="button" onclick="saveToCollectionPage()" class="w-full py-2.5 px-4 rounded-xl bg-[#fbf8f2] dark:bg-stone-800 border border-[#d6c7ae] dark:border-stone-700 font-semibold hover:border-[#4a3723] transition flex items-center justify-center gap-2">
                 <span>🔖</span>
@@ -285,10 +297,11 @@ if ($livro) {
                 <div class="flex items-center gap-2">
                   <span class="w-8 h-8 rounded-full bg-[#f2eadc] dark:bg-stone-800 border border-[#d6c7ae] dark:border-stone-700 flex items-center justify-center shrink-0">📖</span>
                   <div>
-                    <p class="font-bold"><?= e($livro['format']) ?></p>
+                    <p class="font-bold"><?= e($rotuloFormato) ?></p>
                     <p class="text-stone-500 dark:text-stone-400 text-[11px]">Formato</p>
                   </div>
                 </div>
+                <?php if ($temFisico): ?>
                 <div class="flex items-center gap-2">
                   <span class="w-8 h-8 rounded-full bg-[#f2eadc] dark:bg-stone-800 border border-[#d6c7ae] dark:border-stone-700 flex items-center justify-center shrink-0">📚</span>
                   <div>
@@ -296,6 +309,7 @@ if ($livro) {
                     <p class="text-stone-500 dark:text-stone-400 text-[11px]">Empréstimos</p>
                   </div>
                 </div>
+                <?php endif; ?>
               </div>
 
               <button type="button" onclick="togglePanel('reviewFormBox')" class="w-full py-2.5 rounded-xl bg-emerald-700 text-white text-xs font-bold hover:bg-emerald-800 transition">
@@ -349,6 +363,7 @@ if ($livro) {
           <?php endif; ?>
         </section>
 
+        <?php if ($temFisico): ?>
         <!-- BLOCO 5: PERGUNTAS FREQUENTES -->
         <section class="bg-[#fbf8f2] dark:bg-[#1b1815] border border-[#d6c7ae] dark:border-stone-800 rounded-3xl p-4 sm:p-6 space-y-2 text-xs shadow">
           <h2 class="font-bold text-base mb-2">Perguntas Frequentes</h2>
@@ -357,6 +372,7 @@ if ($livro) {
             <p class="text-stone-600 dark:text-stone-300 mt-2">Ao pedir um exemplar físico, a solicitação aparece na aba Empréstimos e aguarda aprovação da bibliotecária. Após a aprovação, o empréstimo fica ativo e o aluno pode pedir renovação pela mesma aba.</p>
           </details>
         </section>
+        <?php endif; ?>
 
       <?php endif; ?>
     </div>
