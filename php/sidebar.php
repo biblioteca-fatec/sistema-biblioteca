@@ -111,14 +111,4 @@ $activeLoansCount = countActiveLoans($state);
     </nav>
   </div>
 
-  <!-- IMAGEM DECORATIVA DE LIVROS NO RODAPÉ DA SIDEBAR -->
-<div class="sidebar-books-decoration">
-    <img
-        src="img/livros.png"
-        alt="Pilha de livros"
-          class="w-full h-auto object-contain"
-    >
-</div>
-
-
 </aside>

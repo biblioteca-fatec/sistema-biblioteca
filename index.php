@@ -51,6 +51,8 @@ $publicState = getPublicClientState($state);
       </main>
     </div>
   </div>
+  
+  <?php require __DIR__ . '/php/footer.php'; ?>
 
   <?php require __DIR__ . '/php/modais.php'; ?>
 

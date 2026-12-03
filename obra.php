@@ -375,7 +375,15 @@ if ($livro) {
       <?php endif; ?>
     </div>
   </main>
-
+  <?php
+  if (!function_exists('getCssBase')) {
+      function getCssBase(string $filePath): string {
+          return 'css/';
+      }
+  }
+  require_once __DIR__ . '/php/footer.php';
+  ?>
+  
   <!-- Estado inicial enviado pelo PHP -->
   <script id="initial-state" type="application/json"><?= json_encode($publicState, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) ?></script>
   <script>window.OBRA_ATUAL_ID = <?= (int) $livroId ?>;</script>
