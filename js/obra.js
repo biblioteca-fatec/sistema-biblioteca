@@ -12,9 +12,6 @@ try {
 }
 
 let isTranslated = false;
-let isPlayingAudio = false;
-let audioSeconds = 220; // 03:40
-let audioTimerId = null;
 
 // Protege textos exibidos no HTML contra XSS
 function escapeHtml(texto) {
@@ -61,6 +58,7 @@ function openBookPdf() {
 
 // Mostra uma mensagem rápida no canto da tela
 function showToast(mensagem, tipo = 'info') {
+  if (mensagem === window.__popupSucessoMsg) return; // o pop-up já mostrou esta mensagem
   let toast = document.getElementById('appToast');
   if (!toast) {
     toast = document.createElement('div');
@@ -76,6 +74,7 @@ function showToast(mensagem, tipo = 'info') {
 
 // Envia uma ação para php/api.php e atualiza appState
 async function apiRequest(action, payload = {}) {
+  payload = await anexarSenhaConfirmacao(action, payload);
   const resposta = await fetch('php/api.php', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -90,6 +89,12 @@ async function apiRequest(action, payload = {}) {
   if (dados.state) {
     appState = dados.state;
     syncBookStats();
+  }
+
+    // Pop-up de sucesso para as ações que alteram o banco
+  if (acaoPedeSenha(action)) {
+    window.__popupSucessoMsg = dados.message;
+    mostrarPopupSucesso(dados.message);
   }
   return dados;
 }
@@ -114,6 +119,12 @@ function syncBookStats() {
   const revCountEl = document.getElementById('bookReviewCountText');
   const badgeEl = document.getElementById('bookStatusBadge');
   const reserveBtn = document.getElementById('reserveBookPageBtn');
+  const raAtual = (appState.currentUser || {}).ra;
+  const emprestimoAtual = (appState.loans || []).find(emp =>
+    Number(emp.bookId) === Number(livro.id) && emp.ra === raAtual && emp.status !== 'Devolvido'
+  );
+  const aguardandoAprovacao = emprestimoAtual && emprestimoAtual.status === 'Solicitado';
+  const livroDigital = livro.format !== 'FÍSICO';
 
   if (stockEl) stockEl.textContent = livro.stock + ' unid.';
   if (loansEl) loansEl.textContent = livro.loans;
@@ -126,12 +137,21 @@ function syncBookStats() {
   }
 
   if (reserveBtn) {
-    reserveBtn.disabled = semEstoque;
-    reserveBtn.classList.toggle('opacity-50', semEstoque);
-    reserveBtn.classList.toggle('cursor-not-allowed', semEstoque);
-    reserveBtn.innerHTML = semEstoque
-      ? '<span>📅</span><span>Sem Exemplar Disponível</span>'
-      : '<span>📅</span><span>Reservar Exemplar Físico</span>';
+    reserveBtn.disabled = livroDigital || semEstoque || Boolean(emprestimoAtual);
+    reserveBtn.classList.toggle('opacity-50', reserveBtn.disabled);
+    reserveBtn.classList.toggle('cursor-not-allowed', reserveBtn.disabled);
+    const textoReserva = aguardandoAprovacao
+      ? 'Pedido aguardando aprovação'
+      : emprestimoAtual
+        ? 'Estoque esgotado no momento'
+        : livroDigital
+          ? 'Sem exemplar físico'
+          : semEstoque
+            ? 'Sem Exemplar Disponível'
+            : Number(appState.currentRole) === 1
+              ? 'Pedir livro físico'
+              : 'Reservar Exemplar Físico';
+    reserveBtn.innerHTML = `<span>📅</span><span>${textoReserva}</span>`;
   }
 
   const statRating = document.getElementById('statRating');
@@ -144,50 +164,6 @@ function syncBookStats() {
 }
 
 // 2. AUDIOBOOK
-function formatAudioTime(segundos) {
-  const min = String(Math.floor(segundos / 60)).padStart(2, '0');
-  const seg = String(segundos % 60).padStart(2, '0');
-  return `${min}:${seg}`;
-}
-
-function toggleAudioBanner() {
-  const banner = document.getElementById('audioBanner');
-  if (!banner) return;
-  const abrindo = banner.classList.contains('hidden');
-  banner.classList.toggle('hidden');
-
-  if (abrindo) {
-    banner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  } else if (isPlayingAudio) {
-    toggleAudio();
-  }
-}
-
-function toggleAudio() {
-  const btn = document.getElementById('audioBtn');
-  const timeEl = document.getElementById('audioTime');
-  const labelEl = document.getElementById('audioActionLabel');
-
-  if (isPlayingAudio) {
-    isPlayingAudio = false;
-    clearInterval(audioTimerId);
-    if (btn) btn.textContent = '▶️ Reproduzir';
-    if (timeEl) timeEl.textContent = 'Salvo em ' + formatAudioTime(audioSeconds);
-    if (labelEl) labelEl.textContent = 'Ouvir Audiobook (' + formatAudioTime(audioSeconds) + ')';
-    return;
-  }
-
-  isPlayingAudio = true;
-  if (btn) btn.textContent = '⏸️ Pausar';
-  if (timeEl) timeEl.textContent = 'Ouvindo ' + formatAudioTime(audioSeconds) + '...';
-
-  audioTimerId = setInterval(() => {
-    audioSeconds += 1;
-    if (timeEl) timeEl.textContent = 'Ouvindo ' + formatAudioTime(audioSeconds) + '...';
-    if (labelEl) labelEl.textContent = 'Audiobook (' + formatAudioTime(audioSeconds) + ')';
-  }, 1000);
-}
-
 // 3. AVALIAÇÕES
 function renderReviewsPage() {
   const livro = getBook();
@@ -257,13 +233,14 @@ async function saveToCollectionPage() {
   const livro = getBook();
   if (!livro) return;
 
-  const colId = (appState.collections && appState.collections[0]) ? appState.collections[0].id : 0;
-  try {
-    const res = await apiRequest('add_to_collection', { bookId: livro.id, collectionId: colId });
-    showToast(res.message, 'success');
-  } catch (erro) {
-    showToast(erro.message, 'error');
-  }
+  openCollectionPicker(appState.collections || [], livro.id, async collectionId => {
+    try {
+      const res = await apiRequest('add_to_collection', { bookId: livro.id, collectionId });
+      showToast(res.message, 'success');
+    } catch (erro) {
+      showToast(erro.message, 'error');
+    }
+  });
 }
 
 function shareNoDownloadPage() {

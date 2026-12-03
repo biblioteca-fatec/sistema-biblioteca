@@ -19,6 +19,8 @@ let activeCategory = 'TODOS';
 let onlyRecommended = false;
 let onlyTopRated = false;
 let activeTab = 'estantes';
+let selectedBookId = null;
+let isTranslated = false;
 let sortState = { key: 'loans', asc: false };
 
 
@@ -34,12 +36,20 @@ function escapeHtml(texto) {
     .replace(/"/g, '&quot;');
 }
 
+// Retorna o objeto do livro aberto no modal
+function getSelectedBook() {
+  if (!selectedBookId) return null;
+  for (const livro of appState.books || []) {
+    if (Number(livro.id) === Number(selectedBookId)) {
+      return livro;
+    }
+  }
+  return null;
+}
 
-// =========================================
-// MENSAGENS DO SISTEMA
-// =========================================
-
+// Mostra uma mensagem rápida (toast) no canto da tela
 function showToast(mensagem, tipo = 'info') {
+  if (mensagem === window.__popupSucessoMsg) return; // o pop-up já mostrou esta mensagem
   let toast = document.getElementById('appToast');
 
   if (!toast) {
@@ -70,6 +80,7 @@ function showToast(mensagem, tipo = 'info') {
 // =========================================
 
 async function apiRequest(action, payload = {}) {
+  payload = await anexarSenhaConfirmacao(action, payload);
   const opcoes = { method: 'POST' };
 
   if (payload instanceof FormData) {
@@ -107,6 +118,11 @@ async function apiRequest(action, payload = {}) {
     syncUserUI();
   }
 
+    // Pop-up de sucesso para as ações que alteram o banco
+  if (acaoPedeSenha(action)) {
+    window.__popupSucessoMsg = dados.message;
+    mostrarPopupSucesso(dados.message);
+  }
   return dados;
 }
 

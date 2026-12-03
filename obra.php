@@ -65,6 +65,74 @@ if ($livro) {
     <script src="js/tailwind-config.js"></script>
     <link rel="stylesheet" href="css/global.css" />
 </head>
+      <?php if (!empty($state['dbError'])): ?>
+        <div class="px-4 py-3 rounded-xl bg-red-100 border border-red-300 text-red-900 text-xs">
+          <strong>⚠️ Conexão com o Banco de Dados:</strong> <?= e($state['dbError']) ?>
+        </div>
+      <?php endif; ?>
+
+      <?php if (!$livro): ?>
+        <section class="bg-[#fbf8f2] dark:bg-[#1b1815] border border-[#d6c7ae] dark:border-stone-800 rounded-3xl p-8 text-center space-y-3">
+          <h1 class="text-xl font-extrabold">Obra não encontrada</h1>
+          <p class="text-sm text-stone-500 dark:text-stone-400">O livro solicitado não foi localizado no acervo.</p>
+          <a href="index.php" class="inline-block px-5 py-2.5 rounded-xl bg-[#4a3723] text-white text-xs font-bold hover:opacity-90 transition">
+            ← Voltar para a Estante
+          </a>
+        </section>
+      <?php else: ?>
+        <?php
+          $semEstoque = (int) $livro['stock'] <= 0;
+          $livroDigital = $livro['format'] !== 'FÍSICO';
+          $emprestimoAtual = null;
+          foreach ($state['loans'] ?? [] as $emprestimo) {
+              if ((int) $emprestimo['bookId'] === (int) $livro['id']
+                  && $emprestimo['ra'] === $currentUser['ra']
+                  && $emprestimo['status'] !== 'Devolvido') {
+                  $emprestimoAtual = $emprestimo;
+                  break;
+              }
+          }
+          $pedidoPendente = $emprestimoAtual && $emprestimoAtual['status'] === 'Solicitado';
+          $reservaDesabilitada = $livroDigital || $semEstoque || (bool) $emprestimoAtual;
+          $cursoNome = $cursos[$livro['course']] ?? $livro['course'];
+        ?>
+
+        <!-- BLOCO 1: HERO CARD PRINCIPAL -->
+        <section class="bg-[#fbf8f2] dark:bg-[#1b1815] border border-[#d6c7ae] dark:border-stone-800 rounded-3xl p-4 sm:p-6 shadow-lg">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- COLUNA ESQUERDA: CAPA + STATUS -->
+            <div class="lg:col-span-3 flex flex-col items-center">
+              <?php if (!empty($livro['cover'])): ?>
+                <div class="w-48 h-64 rounded-2xl shadow-xl overflow-hidden <?= e($livro['bg']) ?>">
+                  <img src="<?= e($livro['cover']) ?>" alt="<?= e($livro['title']) ?>" class="w-full h-full object-cover" />
+                </div>
+              <?php else: ?>
+                <div class="w-48 h-64 rounded-2xl shadow-xl overflow-hidden p-4 text-white flex flex-col justify-between <?= e($livro['bg']) ?>">
+                  <div class="flex justify-between items-center text-[11px] font-bold">
+                    <span class="px-2 py-0.5 rounded bg-black/30"><?= e($livro['course']) ?></span>
+                    <span class="px-2 py-0.5 rounded bg-white text-stone-900"><?= e($livro['format']) ?></span>
+                  </div>
+                  <div>
+                    <p class="text-[11px] uppercase tracking-wider opacity-85 mb-1"><?= e($livro['category']) ?></p>
+                    <h2 class="text-base font-extrabold leading-snug"><?= e($livro['title']) ?></h2>
+                  </div>
+                  <div class="border-t border-white/20 pt-2 text-[11px] flex justify-between opacity-90">
+                    <span class="truncate mr-2"><?= e($livro['author']) ?></span>
+                    <span>★ <?= number_format((float) $livro['rating'], 1) ?></span>
+                  </div>
+                </div>
+              <?php endif; ?>
+
+              <div class="mt-3 flex flex-wrap justify-center gap-1.5 text-xs">
+                <span class="px-2.5 py-1 rounded-lg bg-[#f2eadc] dark:bg-stone-800 border border-[#d6c7ae] dark:border-stone-700 font-semibold">
+                  Acervo Fatec
+                </span>
+                <span id="bookStatusBadge" class="px-2.5 py-1 rounded-lg font-semibold text-white <?= $semEstoque ? 'bg-stone-500' : 'bg-emerald-700' ?>">
+                  <?= $semEstoque ? 'Sem estoque físico' : 'Disponível' ?>
+                </span>
+              </div>
+            </div>
 
 <body class="bg-[#f7f3eb] dark:bg-[#141210] text-[#2c251e] dark:text-stone-100 min-h-screen">
 
@@ -370,6 +438,39 @@ if ($livro) {
 
                     <?php endif; ?>
 
+        <!-- BLOCO 2: O QUE OS LEITORES DESTACARAM -->
+        <section class="bg-[#fbf8f2] dark:bg-[#1b1815] border border-[#d6c7ae] dark:border-stone-800 rounded-3xl p-4 sm:p-6 shadow">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <div class="lg:col-span-4 space-y-3">
+              <h2 class="font-bold text-base">O que os leitores destacaram</h2>
+              <div class="grid grid-cols-2 gap-3 text-xs">
+                <div class="flex items-center gap-2">
+                  <span class="w-8 h-8 rounded-full bg-[#f2eadc] dark:bg-stone-800 border border-[#d6c7ae] dark:border-stone-700 flex items-center justify-center shrink-0">★</span>
+                  <div>
+                    <p id="statRating" class="font-bold">Nota <?= number_format((float) $livro['rating'], 1) ?></p>
+                    <p class="text-stone-500 dark:text-stone-400 text-[11px]">Média Fatec</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="w-8 h-8 rounded-full bg-[#f2eadc] dark:bg-stone-800 border border-[#d6c7ae] dark:border-stone-700 flex items-center justify-center shrink-0">💬</span>
+                  <div>
+                    <p id="statReviews" class="font-bold"><?= count($avaliacoesLivro) ?> opinião(ões)</p>
+                    <p class="text-stone-500 dark:text-stone-400 text-[11px]">Avaliações</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="w-8 h-8 rounded-full bg-[#f2eadc] dark:bg-stone-800 border border-[#d6c7ae] dark:border-stone-700 flex items-center justify-center shrink-0">📖</span>
+                  <div>
+                    <p class="font-bold"><?= e($livro['format']) ?></p>
+                    <p class="text-stone-500 dark:text-stone-400 text-[11px]">Formato</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="w-8 h-8 rounded-full bg-[#f2eadc] dark:bg-stone-800 border border-[#d6c7ae] dark:border-stone-700 flex items-center justify-center shrink-0">📚</span>
+                  <div>
+                    <p id="statLoans" class="font-bold"><?= (int) $livro['loans'] ?> reserva(s)</p>
+                    <p class="text-stone-500 dark:text-stone-400 text-[11px]">Empréstimos</p>
+                  </div>
                 </div>
             </main>
 
@@ -382,5 +483,60 @@ if ($livro) {
 
         </div>
     </div>
+            <div id="reviewsCardsGrid" class="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs"></div>
+          </div>
+        </section>
+
+        <!-- BLOCO 4: LIVROS RELACIONADOS -->
+        <section class="bg-[#fbf8f2] dark:bg-[#1b1815] border border-[#d6c7ae] dark:border-stone-800 rounded-3xl p-4 sm:p-6 space-y-4 shadow">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="font-bold text-base">Livros relacionados (<?= e($livro['category']) ?> • <?= e($livro['course']) ?>)</h2>
+            <a href="index.php" class="text-xs font-semibold text-[#b21e23] hover:underline">Ver toda a estante →</a>
+          </div>
+
+          <?php if (empty($relacionados)): ?>
+            <p class="text-xs text-stone-500 dark:text-stone-400">Nenhuma outra obra relacionada encontrada no momento.</p>
+          <?php else: ?>
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 text-xs">
+              <?php foreach ($relacionados as $rel): ?>
+                <a href="obra.php?id=<?= (int) $rel['id'] ?>" class="block p-2.5 rounded-2xl bg-[#f2eadc] dark:bg-stone-900 border border-[#e5dccb] dark:border-stone-800 hover:border-[#b21e23] transition">
+                  <?php if (!empty($rel['cover'])): ?>
+                    <div class="h-36 rounded-xl overflow-hidden mb-2 <?= e($rel['bg']) ?>">
+                      <img src="<?= e($rel['cover']) ?>" alt="<?= e($rel['title']) ?>" class="w-full h-full object-cover" />
+                    </div>
+                  <?php else: ?>
+                    <div class="h-36 rounded-xl p-3 text-white flex flex-col justify-between mb-2 <?= e($rel['bg']) ?>">
+                      <span class="text-[11px] font-bold"><?= e($rel['course']) ?></span>
+                      <strong class="text-xs leading-tight line-clamp-3"><?= e($rel['title']) ?></strong>
+                    </div>
+                  <?php endif; ?>
+                  <p class="font-bold truncate"><?= e($rel['title']) ?></p>
+                  <p class="text-stone-500 dark:text-stone-400 truncate"><?= e($rel['author']) ?></p>
+                  <p class="text-amber-600 dark:text-amber-400 font-bold mt-1">★ <?= number_format((float) $rel['rating'], 1) ?> • <?= e($rel['format']) ?></p>
+                </a>
+              <?php endforeach; ?>
+            </div>
+          <?php endif; ?>
+        </section>
+
+        <!-- BLOCO 5: PERGUNTAS FREQUENTES -->
+        <section class="bg-[#fbf8f2] dark:bg-[#1b1815] border border-[#d6c7ae] dark:border-stone-800 rounded-3xl p-4 sm:p-6 space-y-2 text-xs shadow">
+          <h2 class="font-bold text-base mb-2">Perguntas Frequentes</h2>
+          <details class="p-3 rounded-xl bg-[#f2eadc] dark:bg-stone-900 border border-[#e5dccb] dark:border-stone-800">
+            <summary class="font-bold cursor-pointer">Como funciona a reserva de exemplar físico na Fatec?</summary>
+            <p class="text-stone-600 dark:text-stone-300 mt-2">Ao pedir um exemplar físico, a solicitação aparece na aba Empréstimos e aguarda aprovação da bibliotecária. Após a aprovação, o empréstimo fica ativo e o aluno pode pedir renovação pela mesma aba.</p>
+          </details>
+        </section>
+
+      <?php endif; ?>
+    </div>
+  </main>
+
+  <!-- Estado inicial enviado pelo PHP -->
+  
+  <script src="js/confirma_senha.js?v=<?= (int) filemtime(__DIR__ . '/js/confirma_senha.js') ?>"></script>
+  <script id="initial-state" type="application/json"><?= json_encode($publicState, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) ?></script>
+  <script>window.OBRA_ATUAL_ID = <?= (int) $livroId ?>;</script>
+  <script src="js/obra.js?v=<?= (int) filemtime(__DIR__ . '/js/obra.js') ?>"></script>
 </body>
 </html>

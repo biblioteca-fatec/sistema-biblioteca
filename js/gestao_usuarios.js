@@ -33,7 +33,8 @@ async function carregarUsuarios() {
 // Lê os controles de filtro e volta para a página 1
 function aplicarFiltrosUsuarios() {
   usuariosFiltro.search = document.getElementById('userSearch').value.trim();
-  usuariosFiltro.level = document.getElementById('userLevelFilter').value;
+  const nivelEl = document.getElementById('userLevelFilter'); // só existe para o Admin
+  usuariosFiltro.level = nivelEl ? nivelEl.value : 'TODOS';
   usuariosFiltro.course = document.getElementById('userCourseFilter').value;
   usuariosFiltro.sort = document.getElementById('userSort').value;
   usuariosFiltro.perPage = Number(document.getElementById('userPerPage').value);
@@ -75,7 +76,8 @@ function sortUsers(coluna) {
 function limparFiltrosUsuarios() {
   usuariosFiltro = { ...FILTRO_PADRAO_USUARIOS };
   document.getElementById('userSearch').value = '';
-  document.getElementById('userLevelFilter').value = 'TODOS';
+  const nivelEl = document.getElementById('userLevelFilter');
+  if (nivelEl) nivelEl.value = 'TODOS';
   document.getElementById('userCourseFilter').value = 'TODOS';
   document.getElementById('userPerPage').value = String(FILTRO_PADRAO_USUARIOS.perPage);
   sincronizarOrdemUsuarios();
@@ -103,6 +105,7 @@ function renderUsersTable() {
   }
 
   const meuId = Number((appState.currentUser || {}).id);
+  const souAdmin = Number(appState.currentRole) === 3; // só o Admin exclui
   let html = '';
   for (const u of usuariosPagina) {
     let acao;
@@ -121,7 +124,7 @@ function renderUsersTable() {
         <td class="p-2.5"><span class="px-2 py-0.5 rounded-full font-bold ${classeNivelUsuario(u.level)}">${escapeHtml(u.roleLabel)}</span></td>
         <td class="p-2.5">${escapeHtml(u.course)}</td>
         <td class="p-2.5">${escapeHtml(u.email)}</td>
-        <td class="p-2.5">${acao}</td>
+        ${souAdmin ? `<td class="p-2.5">${acao}</td>` : ''}
       </tr>`;
   }
   tbody.innerHTML = html;
@@ -175,12 +178,18 @@ async function salvarUsuario(event) {
 }
 
 // Exclui um aluno ou funcionário
+// Exclui um aluno ou funcionário
 async function excluirUsuario(id) {
   const alvo = usuariosPagina.find(u => Number(u.id) === Number(id));
   if (!alvo) return;
 
-  const aviso = `Excluir ${alvo.name} (${alvo.ra})?\n\nAs coleções, avaliações e grifos dessa conta também serão apagados. Esta ação não pode ser desfeita.`;
-  if (!confirm(aviso)) return;
+  const confirmou = await confirmarAcao({
+    titulo: 'Excluir usuário?',
+    mensagem: `Deseja realmente excluir ${alvo.name} (RA ${alvo.ra})?\n\nAs coleções, avaliações e grifos dessa conta também serão apagados. Esta ação não pode ser desfeita.`,
+    textoConfirmar: 'Sim, excluir',
+    perigo: true,
+  });
+  if (!confirmou) return;
 
   try {
     const res = await apiRequest('delete_user', { id });
