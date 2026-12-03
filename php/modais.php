@@ -20,7 +20,7 @@ $currentUser = getCurrentUser($state);
     </div>
 
     <div class="px-5 py-2 bg-[#f2eadc] dark:bg-stone-900 border-b border-[#e5dccb] dark:border-stone-800 flex flex-wrap gap-2 text-xs font-bold">
-      <button type="button" onclick="setModalTab('info')" id="mtab-info" class="px-3.5 py-1.5 rounded-lg bg-[#4a3723] text-white">📖 Ficha, Reserva &amp; Avaliações</button>
+      <button type="button" onclick="setModalTab('info')" id="mtab-info" class="px-3.5 py-1.5 rounded-lg bg-[#4a3723] text-white">Ficha, Reserva &amp; Avaliações</button>
       <button type="button" onclick="setModalTab('reader')" id="mtab-reader" class="px-3.5 py-1.5 rounded-lg bg-white dark:bg-stone-800">📄 Leitor PDF, Grifo &amp; Dicionário</button>
     </div>
 
@@ -32,7 +32,7 @@ $currentUser = getCurrentUser($state);
           <div class="mt-4 w-full space-y-2 text-xs">
             <button type="button" id="reserveBookBtn" onclick="reserveBook()" class="w-full py-2.5 rounded-xl bg-[#4a3723] text-white font-bold hover:opacity-90 transition">📅 Pedir livro físico</button>
             <button type="button" onclick="saveToCollection()" class="w-full py-2 rounded-xl bg-[#efe7d8] dark:bg-stone-800 font-semibold hover:opacity-90 transition">⭐ Salvar na coleção</button>
-            <button type="button" onclick="shareNoDownload()" class="w-full py-2 rounded-xl border border-[#d6c7ae] dark:border-stone-700 font-semibold hover:bg-[#f3eadc] dark:hover:bg-stone-800 transition">🔗 Compartilhar Leitura (Sem Download)</button>
+            <button type="button" onclick="shareNoDownload()" class="w-full py-2 rounded-xl border border-[#d6c7ae] dark:border-stone-700 font-semibold hover:bg-[#f3eadc] dark:hover:bg-stone-800 transition">Compartilhar Leitura (Sem Download)</button>
           </div>
         </div>
 

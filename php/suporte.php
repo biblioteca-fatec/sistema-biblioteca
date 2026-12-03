@@ -14,7 +14,7 @@ $userCourse = $currentUser['course'] ?? 'ADS';
   <div class="suporte-card bg-[#fbf8f2] dark:bg-[#1b1815] p-5 rounded-2xl border border-[#e5dccb] dark:border-stone-800 space-y-4">
     <div>
       <h2 class="text-lg font-bold mb-1">Suporte Técnico via E-mail Institucional</h2>
-      <p class="text-xs text-stone-500 dark:text-stone-400">Canal direto com a Biblioteca da Fatec Araraquara.</p>
+      <p class="text-xs text-stone-500 dark:text-stone-400">Linha de suporte com Fatec Araraquara</p><br>
     </div>
     <form onsubmit="submitSupport(event)" class="space-y-3 text-xs">
       <div>
