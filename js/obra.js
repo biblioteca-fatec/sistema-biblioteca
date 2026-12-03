@@ -135,8 +135,9 @@ function syncBookStats() {
   if (revCountEl) revCountEl.textContent = '(' + avaliacoes.length + ' avaliação(ões))';
 
   if (badgeEl) {
-    badgeEl.textContent = semEstoque ? 'Sem estoque físico' : 'Disponível';
-    badgeEl.className = 'px-2.5 py-1 rounded-lg font-semibold text-white ' + (semEstoque ? 'bg-stone-500' : 'bg-emerald-700');
+    const semEstoqueFisico = !livroDigital && semEstoque;
+    badgeEl.textContent = livroDigital ? 'Leitura online' : (semEstoque ? 'Sem estoque físico' : 'Disponível');
+    badgeEl.className = 'px-2.5 py-1 rounded-lg font-semibold text-white ' + (semEstoqueFisico ? 'bg-stone-500' : 'bg-emerald-700');
   }
 
   if (reserveBtn) {

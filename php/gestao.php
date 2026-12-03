@@ -49,12 +49,20 @@ $courses = $state['courses'] ?? [];
         </div>
         <div>
           <label for="formBookFormat" class="font-bold block mb-1">Formato *</label>
-          <select id="formBookFormat" class="w-full p-2 rounded-lg border dark:bg-stone-800 dark:border-stone-700">
+          <select id="formBookFormat" onchange="atualizarCamposFormato()" class="w-full p-2 rounded-lg border dark:bg-stone-800 dark:border-stone-700">
             <option value="PDF">Digital (PDF Online)</option>
             <option value="FÍSICO">Exemplar Físico</option>
           </select>
         </div>
-        <div>
+        <!-- Só aparece quando o formato é Físico: pergunta se a obra também tem PDF -->
+        <div id="formBookHasPdfBox" class="hidden md:pt-6">
+          <label for="formBookHasPdf" class="inline-flex items-center gap-2 font-bold cursor-pointer">
+            <input id="formBookHasPdf" type="checkbox" onchange="atualizarCamposFormato()" class="w-4 h-4 accent-[#4a3723]" />
+            Esta obra física também tem PDF
+          </label>
+        </div>
+        <!-- Quantidade: só para obras físicas -->
+        <div id="formBookStockBox" class="hidden">
           <label for="formBookStock" class="font-bold block mb-1">Qtd. Exemplares Físicos</label>
           <input id="formBookStock" type="number" min="0" value="3" class="w-full p-2 rounded-lg border dark:bg-stone-800 dark:border-stone-700" />
         </div>
@@ -66,7 +74,8 @@ $courses = $state['courses'] ?? [];
           <label for="formBookSynopsis" class="font-bold block mb-1">Sinopse / Descrição</label>
           <input id="formBookSynopsis" type="text" placeholder="Breve resumo acadêmico da obra..." class="w-full p-2 rounded-lg border dark:bg-stone-800 dark:border-stone-700" />
         </div>
-        <div>
+        <!-- Link do PDF: obra digital, ou obra física marcada como "também tem PDF" -->
+        <div id="formBookPdfBox">
           <label for="formBookPdfUrl" class="font-bold block mb-1">Link do PDF</label>
           <input id="formBookPdfUrl" type="url" maxlength="2048" placeholder="https://..." class="w-full p-2 rounded-lg border dark:bg-stone-800 dark:border-stone-700" />
         </div>
