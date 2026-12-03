@@ -12,9 +12,6 @@ try {
 }
 
 let isTranslated = false;
-let isPlayingAudio = false;
-let audioSeconds = 220; // 03:40
-let audioTimerId = null;
 
 // Protege textos exibidos no HTML contra XSS
 function escapeHtml(texto) {
@@ -168,50 +165,6 @@ function syncBookStats() {
 }
 
 // 2. AUDIOBOOK
-function formatAudioTime(segundos) {
-  const min = String(Math.floor(segundos / 60)).padStart(2, '0');
-  const seg = String(segundos % 60).padStart(2, '0');
-  return `${min}:${seg}`;
-}
-
-function toggleAudioBanner() {
-  const banner = document.getElementById('audioBanner');
-  if (!banner) return;
-  const abrindo = banner.classList.contains('hidden');
-  banner.classList.toggle('hidden');
-
-  if (abrindo) {
-    banner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  } else if (isPlayingAudio) {
-    toggleAudio();
-  }
-}
-
-function toggleAudio() {
-  const btn = document.getElementById('audioBtn');
-  const timeEl = document.getElementById('audioTime');
-  const labelEl = document.getElementById('audioActionLabel');
-
-  if (isPlayingAudio) {
-    isPlayingAudio = false;
-    clearInterval(audioTimerId);
-    if (btn) btn.textContent = '▶️ Reproduzir';
-    if (timeEl) timeEl.textContent = 'Salvo em ' + formatAudioTime(audioSeconds);
-    if (labelEl) labelEl.textContent = 'Ouvir Audiobook (' + formatAudioTime(audioSeconds) + ')';
-    return;
-  }
-
-  isPlayingAudio = true;
-  if (btn) btn.textContent = '⏸️ Pausar';
-  if (timeEl) timeEl.textContent = 'Ouvindo ' + formatAudioTime(audioSeconds) + '...';
-
-  audioTimerId = setInterval(() => {
-    audioSeconds += 1;
-    if (timeEl) timeEl.textContent = 'Ouvindo ' + formatAudioTime(audioSeconds) + '...';
-    if (labelEl) labelEl.textContent = 'Audiobook (' + formatAudioTime(audioSeconds) + ')';
-  }, 1000);
-}
-
 // 3. AVALIAÇÕES
 function renderReviewsPage() {
   const livro = getBook();

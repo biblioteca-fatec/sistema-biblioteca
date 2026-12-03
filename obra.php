@@ -261,13 +261,6 @@ if ($livro) {
               </button>
               <?php endif; ?>
 
-              <div class="text-center text-[11px] text-stone-500 dark:text-stone-400">ou</div>
-
-              <button type="button" onclick="toggleAudioBanner()" class="w-full py-2.5 px-4 rounded-xl bg-[#fbf8f2] dark:bg-stone-800 border border-[#d6c7ae] dark:border-stone-700 font-semibold hover:border-amber-500 transition flex items-center justify-center gap-2">
-                <span>🎧</span>
-                <span id="audioActionLabel">Ouvir Audiobook (03:40)</span>
-              </button>
-
               <button type="button" onclick="saveToCollectionPage()" class="w-full py-2.5 px-4 rounded-xl bg-[#fbf8f2] dark:bg-stone-800 border border-[#d6c7ae] dark:border-stone-700 font-semibold hover:border-[#4a3723] transition flex items-center justify-center gap-2">
                 <span>🔖</span>
                 <span>Salvar na coleção</span>
@@ -278,25 +271,6 @@ if ($livro) {
               </button>
             </div>
 
-          </div>
-        </section>
-
-        <!-- PLAYER DE AUDIOBOOK (Abre ao clicar em "Ouvir Audiobook") -->
-        <section id="audioBanner" class="hidden bg-[#fbf8f2] dark:bg-[#1b1815] border-2 border-amber-500/60 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs shadow">
-          <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-[#4a3723] text-white flex items-center justify-center text-lg shrink-0">🎧</div>
-            <div>
-              <p class="font-bold text-sm">Audiobook — <?= e($livro['title']) ?></p>
-              <p id="audioTime" class="text-stone-500 dark:text-stone-400 font-mono">Continua de 03:40</p>
-            </div>
-          </div>
-          <div class="flex items-center gap-2">
-            <button id="audioBtn" type="button" onclick="toggleAudio()" class="px-4 py-2 rounded-xl bg-[#4a3723] text-white font-bold hover:opacity-90 transition">
-              ▶️ Reproduzir
-            </button>
-            <button type="button" onclick="toggleAudioBanner()" class="px-3 py-2 rounded-xl bg-[#f2eadc] dark:bg-stone-800 border border-[#d6c7ae] dark:border-stone-700 font-semibold">
-              Fechar
-            </button>
           </div>
         </section>
 

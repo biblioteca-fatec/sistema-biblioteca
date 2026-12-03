@@ -115,7 +115,7 @@ function buscarLivros($con)
 function buscarColecoes($con, $usuarioId)
 {
     $grupos = [];
-    $stmt = mysqli_prepare($con, "SELECT id, livro_id, nome FROM colecoes WHERE usuario_id = ? ORDER BY id ASC");
+    $stmt = mysqli_prepare($con, "SELECT id, livro_id, nome FROM colecoes WHERE usuario_id = ? ORDER BY livro_id ASC, id ASC");
     if (!$stmt) return [];
 
     mysqli_stmt_bind_param($stmt, "i", $usuarioId);
