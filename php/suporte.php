@@ -29,11 +29,9 @@ $userCourse = $currentUser['course'] ?? 'ADS';
     </form>
 
     <div id="supportTicketsBox" class="hidden pt-3 border-t border-[#e5dccb] dark:border-stone-800">
-      <p class="text-xs font-bold mb-2">📩 Chamados Recentes Enviados</p>
+      <p class="text-xs font-bold mb-2">Chamados Recentes Enviados</p>
       <div id="supportTicketsList" class="space-y-2 text-xs"></div>
     </div>
   </div>
-
-  
 
 </section>
