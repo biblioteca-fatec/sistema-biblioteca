@@ -12,7 +12,7 @@ $courses = $state['courses'] ?? [];
 <section id="tab-usuarios" class="usuarios-section hidden space-y-4">
 
   <div class="bg-[#fbf8f2] dark:bg-[#1b1815] p-5 rounded-2xl border-2 border-[#b21e23]/40">
-    <h2 class="text-lg font-bold text-[#b21e23]">👥 Gestão de Usuários (Exclusivo Nível 3)</h2>
+    <h2 class="text-lg font-bold text-[#b21e23]">Gestão de Usuários (Exclusivo Nível 3)</h2>
     <p class="text-xs text-stone-500 dark:text-stone-400 mt-1">Somente o administrador cadastra funcionários e novos administradores e remove alunos e funcionários. Alunos também podem criar a própria conta na tela de login.</p>
 
     <details class="mt-4 rounded-xl border border-[#e5dccb] dark:border-stone-700 bg-white dark:bg-stone-900">
@@ -65,7 +65,7 @@ $courses = $state['courses'] ?? [];
   </div>
 
   <div class="bg-[#fbf8f2] dark:bg-[#1b1815] p-5 rounded-2xl border border-[#e5dccb] dark:border-stone-800">
-    <h2 class="text-lg font-bold mb-3">📋 Usuários cadastrados</h2>
+    <h2 class="text-lg font-bold mb-3">Usuários cadastrados</h2>
 
     <!-- Filtros: o MySQL filtra, ordena e pagina (funciona bem com centenas de usuários) -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 text-xs mb-4">

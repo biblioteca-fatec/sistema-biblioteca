@@ -13,7 +13,7 @@ $userCourse = $currentUser['course'] ?? 'ADS';
 <section id="tab-suporte" class="suporte-section hidden grid grid-cols-1 lg:grid-cols-2 gap-4">
   <div class="suporte-card bg-[#fbf8f2] dark:bg-[#1b1815] p-5 rounded-2xl border border-[#e5dccb] dark:border-stone-800 space-y-4">
     <div>
-      <h2 class="text-lg font-bold mb-1">✉️ Suporte Técnico via E-mail Institucional</h2>
+      <h2 class="text-lg font-bold mb-1">Suporte Técnico via E-mail Institucional</h2>
       <p class="text-xs text-stone-500 dark:text-stone-400">Canal direto com a Biblioteca da Fatec Araraquara.</p>
     </div>
     <form onsubmit="submitSupport(event)" class="space-y-3 text-xs">
@@ -29,13 +29,13 @@ $userCourse = $currentUser['course'] ?? 'ADS';
     </form>
 
     <div id="supportTicketsBox" class="hidden pt-3 border-t border-[#e5dccb] dark:border-stone-800">
-      <p class="text-xs font-bold mb-2">📩 Chamados Recentes Enviados</p>
+      <p class="text-xs font-bold mb-2">Chamados Recentes Enviados</p>
       <div id="supportTicketsList" class="space-y-2 text-xs"></div>
     </div>
   </div>
 
   <div class="suporte-card bg-[#fbf8f2] dark:bg-[#1b1815] p-5 rounded-2xl border border-[#e5dccb] dark:border-stone-800">
-    <h2 class="text-lg font-bold mb-1">✨ Recomendação Inteligente por Tema / Curso</h2>
+    <h2 class="text-lg font-bold mb-1">Recomendação Inteligente por Tema / Curso</h2>
     <p class="text-xs text-stone-500 dark:text-stone-400 mb-3">Digite o tema do seu trabalho ou disciplina para encontrar obras no acervo.</p>
     <form onsubmit="recommendByTopic(event)" class="flex gap-2 mb-3">
       <input id="topicSearchInput" type="text" placeholder="Ex: PHP procedural, SQL, UML, Gestão..." class="flex-1 text-xs p-2.5 rounded-lg border dark:bg-stone-800 dark:border-stone-700" />

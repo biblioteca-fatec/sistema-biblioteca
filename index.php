@@ -38,7 +38,7 @@ $publicState = getPublicClientState($state);
       <main class="flex-1 p-3 md:p-5">
         <?php if (!empty($state['dbError'])): ?>
           <div class="mb-4 px-4 py-3 rounded-xl bg-red-100 border border-red-300 text-red-900 text-xs flex flex-wrap items-center justify-between gap-2">
-            <span><strong>⚠️ Conexão com o Banco de Dados:</strong> <?= e($state['dbError']) ?> (Verifique se o MySQL do XAMPP está ativo na porta 3308 e se o <code>schema.sql</code> foi importado).</span>
+            <span><strong>Conexão com o Banco de Dados:</strong> <?= e($state['dbError']) ?> (Verifique se o MySQL do XAMPP está ativo na porta 3308 e se o <code>schema.sql</code> foi importado).</span>
           </div>
         <?php endif; ?>
         <?php require __DIR__ . '/php/estantes.php'; ?>
@@ -51,7 +51,7 @@ $publicState = getPublicClientState($state);
       </main>
     </div>
   </div>
-  
+
   <?php require __DIR__ . '/php/footer.php'; ?>
 
   <?php require __DIR__ . '/php/modais.php'; ?>

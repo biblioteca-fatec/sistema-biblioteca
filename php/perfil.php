@@ -12,7 +12,7 @@ $currentUser = getCurrentUser($state);
 <section id="tab-perfil" class="perfil-section hidden">
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
     <div class="perfil-card bg-[#fbf8f2] dark:bg-[#1b1815] p-5 rounded-2xl border border-[#e5dccb] dark:border-stone-800">
-      <h2 class="text-lg font-bold mb-1">👤 Meu Perfil</h2>
+      <h2 class="text-lg font-bold mb-1">Meu Perfil</h2>
       <p class="text-xs text-stone-500 dark:text-stone-400 mb-4">Seus dados cadastrados na Biblioteca Fatec Araraquara.</p>
       <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5 text-xs">
         <dt class="text-stone-500 dark:text-stone-400">Nome</dt>
@@ -29,7 +29,7 @@ $currentUser = getCurrentUser($state);
     </div>
 
     <div class="perfil-card bg-[#fbf8f2] dark:bg-[#1b1815] p-5 rounded-2xl border border-[#e5dccb] dark:border-stone-800">
-      <h2 class="text-lg font-bold mb-1">🔑 Alterar Senha</h2>
+      <h2 class="text-lg font-bold mb-1">Alterar Senha</h2>
       <p class="text-xs text-stone-500 dark:text-stone-400 mb-4">Use pelo menos 8 caracteres. A nova senha é gravada com um novo salt e hash SHA-256.</p>
       <form id="passwordForm" onsubmit="submitChangePassword(event)" class="space-y-3 text-xs">
         <div>

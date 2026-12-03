@@ -35,7 +35,7 @@ function renderCollections() {
     html += `
       <div class="collection-card p-4 rounded-xl bg-white dark:bg-stone-900 border border-[#e5dccb] dark:border-stone-800">
         <div class="flex items-center justify-between mb-2">
-          <h3 class="font-bold text-sm">📁 ${escapeHtml(col.name)}</h3>
+          <h3 class="font-bold text-sm"> ${escapeHtml(col.name)}</h3>
           <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#efe7d8] dark:bg-stone-800 font-semibold">${livros.length} obra(s)</span>
         </div>
         ${listaHtml}
