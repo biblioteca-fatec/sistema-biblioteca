@@ -65,38 +65,14 @@ if ($livro) {
 </head>
 <body class="bg-[#f7f3eb] dark:bg-[#141210] text-[#2c251e] dark:text-stone-100 min-h-screen flex flex-col">
 
-  <!-- CABEÇALHO SIMPLES DA PÁGINA EXTERNA -->
-  <header class="sticky top-0 z-30 bg-[#fbf8f2]/95 dark:bg-[#1b1815]/95 backdrop-blur border-b border-[#d6c7ae] dark:border-stone-800 px-4 md:px-6 py-3">
-    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3 min-w-0">
-        <a href="index.php" class="w-9 h-9 rounded-xl bg-[#b21e23] text-white font-extrabold text-[11px] flex flex-col items-center justify-center leading-tight shrink-0 hover:opacity-90 transition">
-          <span>FATEC</span>
-          <span class="text-[9px] font-medium">ARA</span>
-        </a>
-        <div class="min-w-0">
-          <p class="text-xs font-bold truncate">Biblioteca Digital • Fatec Araraquara</p>
-          <p class="text-[11px] text-stone-500 dark:text-stone-400 truncate">Página Dedicada da Obra</p>
-        </div>
-      </div>
+  <div class="flex flex-1 min-h-screen w-full">
+    <?php require __DIR__ . '/php/sidebar.php'; ?>
 
-      <div class="flex items-center gap-2 text-xs">
-        <a href="index.php" class="px-3 py-1.5 rounded-xl bg-[#f2eadc] dark:bg-stone-800 border border-[#d6c7ae] dark:border-stone-700 font-semibold hover:opacity-85 transition">
-          ← Voltar para a Estante
-        </a>
-        <button id="themeToggle" type="button" class="px-3 py-1.5 rounded-xl bg-white dark:bg-stone-900 border border-[#d6c7ae] dark:border-stone-700 font-semibold hover:opacity-85 transition flex items-center gap-1.5" aria-pressed="false">
-          <span id="themeIcon">🌙</span>
-          <span id="themeLabel" class="hidden sm:inline">Modo claro</span>
-        </button>
-        <span class="px-3 py-1.5 rounded-xl bg-[#4a3723] text-white font-semibold hidden sm:inline">
-          <?= e($currentUser['name']) ?> • <?= e($currentUser['course']) ?>
-        </span>
-      </div>
-    </div>
-  </header>
+    <div class="flex-1 flex flex-col min-w-0">
+      <?php require __DIR__ . '/php/header.php'; ?>
 
-  <main class="flex-1 px-3 sm:px-6 py-6">
-    <div class="max-w-6xl mx-auto space-y-6">
-
+      <main class="flex-1 px-3 sm:px-6 py-6">
+        <div class="max-w-6xl mx-auto space-y-6">
       <?php if (!empty($state['dbError'])): ?>
         <div class="px-4 py-3 rounded-xl bg-red-100 border border-red-300 text-red-900 text-xs">
           <strong>⚠️ Conexão com o Banco de Dados:</strong> <?= e($state['dbError']) ?>
@@ -375,14 +351,17 @@ if ($livro) {
         <?php endif; ?>
 
       <?php endif; ?>
+        </div>
+      </main>
     </div>
-  </main>
+  </div>
 
   <!-- Estado inicial enviado pelo PHP -->
-  
   <script src="js/confirma_senha.js?v=<?= (int) filemtime(__DIR__ . '/js/confirma_senha.js') ?>"></script>
   <script id="initial-state" type="application/json"><?= json_encode($publicState, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) ?></script>
   <script>window.OBRA_ATUAL_ID = <?= (int) $livroId ?>;</script>
+  <script src="js/app.js?v=<?= (int) filemtime(__DIR__ . '/js/app.js') ?>"></script>
+  <script src="js/estantes.js?v=<?= (int) filemtime(__DIR__ . '/js/estantes.js') ?>"></script>
   <script src="js/obra.js?v=<?= (int) filemtime(__DIR__ . '/js/obra.js') ?>"></script>
 </body>
 </html>

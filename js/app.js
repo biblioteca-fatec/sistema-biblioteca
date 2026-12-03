@@ -270,11 +270,19 @@ function switchTab(aba, manterFiltro = false) {
     'perfil'
   ];
 
+  if (!abas.includes(aba)) {
+    console.warn('Aba inválida:', aba);
+    return;
+  }
+
   const abaSelecionada = document.getElementById('tab-' + aba);
 
-  // Verifica se a página existe
   if (!abaSelecionada) {
-    console.warn('Aba não encontrada:', aba);
+    const url = new URL('index.php', window.location.href);
+    if (aba !== 'estantes') {
+      url.searchParams.set('tab', aba);
+    }
+    window.location.assign(url.href);
     return;
   }
 
@@ -526,7 +534,13 @@ document.addEventListener('DOMContentLoaded', () => {
   syncUserUI();
 
   // Exibe a estante inicial
-  if (typeof renderShelf === 'function') {
+  const requestedTab = new URLSearchParams(window.location.search).get('tab');
+  if (requestedTab && document.getElementById('tab-' + requestedTab)) {
+    switchTab(requestedTab);
+    if (requestedTab === 'estantes' && typeof renderShelf === 'function') {
+      renderShelf();
+    }
+  } else if (typeof renderShelf === 'function') {
     renderShelf();
   }
 

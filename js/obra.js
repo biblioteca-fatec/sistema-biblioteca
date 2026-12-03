@@ -2,17 +2,6 @@
  * Scripts simples da página dedicada da obra (obra.php).
  */
 
-// Lê o estado inicial enviado pelo PHP
-const estadoEl = document.getElementById('initial-state');
-let appState = {};
-try {
-  appState = estadoEl ? JSON.parse(estadoEl.textContent) : {};
-} catch (e) {
-  appState = {};
-}
-
-let isTranslated = false;
-
 // Protege textos exibidos no HTML contra XSS
 function escapeHtml(texto) {
   return String(texto ?? '')
@@ -275,28 +264,6 @@ async function submitReportProblem(event) {
 
 // Inicialização da página
 document.addEventListener('DOMContentLoaded', () => {
-  const themeBtn = document.getElementById('themeToggle');
-  const themeIcon = document.getElementById('themeIcon');
-  const themeLabel = document.getElementById('themeLabel');
-
-  const atualizarTema = (escuro) => {
-    if (themeIcon) themeIcon.textContent = escuro ? '☀️' : '🌙';
-    if (themeLabel) themeLabel.textContent = escuro ? 'Modo escuro' : 'Modo claro';
-    if (themeBtn) themeBtn.setAttribute('aria-pressed', String(escuro));
-  };
-
-  const escuroInicial = localStorage.getItem('biblioteca_theme') === 'dark';
-  document.documentElement.classList.toggle('dark', escuroInicial);
-  atualizarTema(escuroInicial);
-
-  if (themeBtn) {
-    themeBtn.addEventListener('click', () => {
-      const ativou = document.documentElement.classList.toggle('dark');
-      localStorage.setItem('biblioteca_theme', ativou ? 'dark' : 'light');
-      atualizarTema(ativou);
-    });
-  }
-
   renderReviewsPage();
   syncBookStats();
 });
