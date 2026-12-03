@@ -8,7 +8,7 @@ $currentUser = getCurrentUser($state);
 ?>
 <link rel="stylesheet" href="<?= e($cssBase) ?>modais.css">
 
-<!-- MODAL DE DETALHES DO LIVRO + LEITOR PDF, GRIFO, DICIONÁRIO E AUDIOBOOK -->
+<!-- MODAL DE DETALHES DO LIVRO + LEITOR PDF, GRIFO E DICIONÁRIO -->
 <div id="bookModal" onclick="handleBackdropClick(event, 'bookModal', closeBookModal)" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-3 md:p-5">
   <div class="modal-card bg-[#fbf8f2] dark:bg-[#1b1815] w-full max-w-5xl max-h-[92vh] rounded-3xl shadow-2xl border border-[#d6c7ae] dark:border-stone-700 flex flex-col overflow-hidden">
     <div class="px-5 py-3.5 border-b border-[#e5dccb] dark:border-stone-800 flex items-center justify-between">
@@ -21,7 +21,7 @@ $currentUser = getCurrentUser($state);
 
     <div class="px-5 py-2 bg-[#f2eadc] dark:bg-stone-900 border-b border-[#e5dccb] dark:border-stone-800 flex flex-wrap gap-2 text-xs font-bold">
       <button type="button" onclick="setModalTab('info')" id="mtab-info" class="px-3.5 py-1.5 rounded-lg bg-[#4a3723] text-white">📖 Ficha, Reserva &amp; Avaliações</button>
-      <button type="button" onclick="setModalTab('reader')" id="mtab-reader" class="px-3.5 py-1.5 rounded-lg bg-white dark:bg-stone-800">📄 Leitor PDF, Grifo, Dicionário &amp; Audiobook</button>
+      <button type="button" onclick="setModalTab('reader')" id="mtab-reader" class="px-3.5 py-1.5 rounded-lg bg-white dark:bg-stone-800">📄 Leitor PDF, Grifo &amp; Dicionário</button>
     </div>
 
     <div class="p-5 overflow-y-auto flex-1">
@@ -66,10 +66,6 @@ $currentUser = getCurrentUser($state);
             <button type="button" onclick="highlightText()" class="px-3 py-1.5 rounded-lg bg-yellow-300 text-stone-900 font-bold hover:bg-yellow-400 transition">🖍️ Grifar Seleção</button>
             <button type="button" onclick="checkDictionary()" class="px-3 py-1.5 rounded-lg bg-sky-700 text-white font-bold hover:bg-sky-800 transition">📖 Dicionário</button>
             <button type="button" onclick="toggleLanguage()" id="readerLangBtn" class="px-3 py-1.5 rounded-lg bg-white dark:bg-stone-800 font-semibold">🌐 Idioma: Original (PT)</button>
-          </div>
-          <div class="flex items-center gap-2 bg-[#4a3723] text-white px-3 py-1.5 rounded-lg">
-            <button type="button" onclick="toggleAudio()" id="audioBtn" class="font-bold">▶️ Audiobook</button>
-            <span id="audioTime" class="font-mono text-[11px]">Continua de 03:40</span>
           </div>
         </div>
 

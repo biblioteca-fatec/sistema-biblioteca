@@ -65,6 +65,7 @@ $acoesComSenha = [
     'save_book', 'remove_cover', 'delete_book',
     'reserve_book', 'renew_loan', 'return_loan',
     'create_collection', 'add_to_collection', 'remove_from_collection',
+    'rename_collection', 'delete_collection',
     'add_review', 'add_highlight', 'submit_support',
     'create_user', 'delete_user',
 ];
@@ -678,18 +679,159 @@ switch ($acao) {
 
     // 10. Criar coleção pessoal
     case 'create_collection':
-        $nome = trim($dados['name'] ?? '');
-        if ($nome === '') {
-            responderJson(false, 'Informe o nome da coleção.', [], 400);
+        $nomeInformado = $dados['name'] ?? '';
+        $nome = is_string($nomeInformado) ? trim($nomeInformado) : '';
+        if ($nome === '' || mb_strlen($nome) > 100) {
+            responderJson(false, 'Informe um nome de até 100 caracteres para a coleção.', [], 400);
+        }
+
+        $stmtCheck = mysqli_prepare($con, "SELECT id FROM colecoes WHERE usuario_id = ? AND nome = ? LIMIT 1");
+        if (!$stmtCheck) {
+            responderJson(false, 'Não foi possível validar o nome da coleção.', [], 500);
+        }
+        mysqli_stmt_bind_param($stmtCheck, "is", $usuarioId, $nome);
+        if (!mysqli_stmt_execute($stmtCheck)) {
+            mysqli_stmt_close($stmtCheck);
+            responderJson(false, 'Não foi possível validar o nome da coleção.', [], 500);
+        }
+        $resultadoCheck = mysqli_stmt_get_result($stmtCheck);
+        if (!$resultadoCheck) {
+            mysqli_stmt_close($stmtCheck);
+            responderJson(false, 'Não foi possível validar o nome da coleção.', [], 500);
+        }
+        $jaExiste = mysqli_fetch_assoc($resultadoCheck);
+        mysqli_stmt_close($stmtCheck);
+        if ($jaExiste) {
+            responderJson(false, 'Você já possui uma coleção com esse nome.', [], 409);
         }
 
         $stmt = mysqli_prepare($con, "INSERT INTO colecoes (usuario_id, livro_id, nome) VALUES (?, NULL, ?)");
+        if (!$stmt) {
+            responderJson(false, 'Não foi possível criar a coleção.', [], 500);
+        }
         mysqli_stmt_bind_param($stmt, "is", $usuarioId, $nome);
-        mysqli_stmt_execute($stmt);
+        if (!mysqli_stmt_execute($stmt)) {
+            mysqli_stmt_close($stmt);
+            responderJson(false, 'Não foi possível criar a coleção.', [], 500);
+        }
         mysqli_stmt_close($stmt);
 
         $novoEstado = getAppState();
         responderJson(true, 'Coleção criada com sucesso!', ['state' => getPublicClientState($novoEstado)]);
+
+    // Renomear uma coleção e preservar todos os seus livros
+    case 'rename_collection':
+        $colId = (int) ($dados['collectionId'] ?? 0);
+        $novoNomeInformado = $dados['name'] ?? '';
+        $novoNome = is_string($novoNomeInformado) ? trim($novoNomeInformado) : '';
+        if ($colId <= 0 || $novoNome === '' || mb_strlen($novoNome) > 100) {
+            responderJson(false, 'Selecione uma coleção e informe um nome de até 100 caracteres.', [], 400);
+        }
+
+        $stmtNome = mysqli_prepare($con, "SELECT nome FROM colecoes WHERE id = ? AND usuario_id = ? LIMIT 1");
+        if (!$stmtNome) {
+            responderJson(false, 'Não foi possível validar a coleção selecionada.', [], 500);
+        }
+        mysqli_stmt_bind_param($stmtNome, "ii", $colId, $usuarioId);
+        if (!mysqli_stmt_execute($stmtNome)) {
+            mysqli_stmt_close($stmtNome);
+            responderJson(false, 'Não foi possível validar a coleção selecionada.', [], 500);
+        }
+        $resultadoNome = mysqli_stmt_get_result($stmtNome);
+        if (!$resultadoNome) {
+            mysqli_stmt_close($stmtNome);
+            responderJson(false, 'Não foi possível validar a coleção selecionada.', [], 500);
+        }
+        $linha = mysqli_fetch_assoc($resultadoNome);
+        mysqli_stmt_close($stmtNome);
+        if (!$linha) {
+            responderJson(false, 'A coleção selecionada não foi encontrada para este usuário.', [], 404);
+        }
+
+        $nomeAtual = $linha['nome'];
+        if ($novoNome === $nomeAtual) {
+            responderJson(true, 'O nome da coleção não foi alterado.', ['state' => getPublicClientState(getAppState())]);
+        }
+
+        $stmtCheck = mysqli_prepare($con, "SELECT id FROM colecoes WHERE usuario_id = ? AND nome = ? AND nome <> ? LIMIT 1");
+        if (!$stmtCheck) {
+            responderJson(false, 'Não foi possível validar o novo nome.', [], 500);
+        }
+        mysqli_stmt_bind_param($stmtCheck, "iss", $usuarioId, $novoNome, $nomeAtual);
+        if (!mysqli_stmt_execute($stmtCheck)) {
+            mysqli_stmt_close($stmtCheck);
+            responderJson(false, 'Não foi possível validar o novo nome.', [], 500);
+        }
+        $resultadoCheck = mysqli_stmt_get_result($stmtCheck);
+        if (!$resultadoCheck) {
+            mysqli_stmt_close($stmtCheck);
+            responderJson(false, 'Não foi possível validar o novo nome.', [], 500);
+        }
+        $nomeEmUso = mysqli_fetch_assoc($resultadoCheck);
+        mysqli_stmt_close($stmtCheck);
+        if ($nomeEmUso) {
+            responderJson(false, 'Você já possui uma coleção com esse nome.', [], 409);
+        }
+
+        $stmtAtualiza = mysqli_prepare($con, "UPDATE colecoes SET nome = ? WHERE usuario_id = ? AND nome = ?");
+        if (!$stmtAtualiza) {
+            responderJson(false, 'Não foi possível renomear a coleção.', [], 500);
+        }
+        mysqli_stmt_bind_param($stmtAtualiza, "sis", $novoNome, $usuarioId, $nomeAtual);
+        if (!mysqli_stmt_execute($stmtAtualiza)) {
+            mysqli_stmt_close($stmtAtualiza);
+            responderJson(false, 'Não foi possível renomear a coleção.', [], 500);
+        }
+        mysqli_stmt_close($stmtAtualiza);
+
+        $novoEstado = getAppState();
+        responderJson(true, 'Coleção renomeada com sucesso!', ['state' => getPublicClientState($novoEstado)]);
+
+    // Excluir uma coleção e todos os seus livros
+    case 'delete_collection':
+        $colId = (int) ($dados['collectionId'] ?? 0);
+        if ($colId <= 0) {
+            responderJson(false, 'Selecione uma coleção válida.', [], 400);
+        }
+
+        $stmtNome = mysqli_prepare($con, "SELECT nome FROM colecoes WHERE id = ? AND usuario_id = ? LIMIT 1");
+        if (!$stmtNome) {
+            responderJson(false, 'Não foi possível validar a coleção selecionada.', [], 500);
+        }
+        mysqli_stmt_bind_param($stmtNome, "ii", $colId, $usuarioId);
+        if (!mysqli_stmt_execute($stmtNome)) {
+            mysqli_stmt_close($stmtNome);
+            responderJson(false, 'Não foi possível validar a coleção selecionada.', [], 500);
+        }
+        $resultadoNome = mysqli_stmt_get_result($stmtNome);
+        if (!$resultadoNome) {
+            mysqli_stmt_close($stmtNome);
+            responderJson(false, 'Não foi possível validar a coleção selecionada.', [], 500);
+        }
+        $linha = mysqli_fetch_assoc($resultadoNome);
+        mysqli_stmt_close($stmtNome);
+        if (!$linha) {
+            responderJson(false, 'A coleção selecionada não foi encontrada para este usuário.', [], 404);
+        }
+
+        $nomeColecao = $linha['nome'];
+        $stmtDel = mysqli_prepare($con, "DELETE FROM colecoes WHERE usuario_id = ? AND nome = ?");
+        if (!$stmtDel) {
+            responderJson(false, 'Não foi possível excluir a coleção.', [], 500);
+        }
+        mysqli_stmt_bind_param($stmtDel, "is", $usuarioId, $nomeColecao);
+        if (!mysqli_stmt_execute($stmtDel)) {
+            mysqli_stmt_close($stmtDel);
+            responderJson(false, 'Não foi possível excluir a coleção.', [], 500);
+        }
+        $excluidas = mysqli_stmt_affected_rows($stmtDel);
+        mysqli_stmt_close($stmtDel);
+        if ($excluidas < 1) {
+            responderJson(false, 'A coleção selecionada não foi encontrada para este usuário.', [], 404);
+        }
+
+        $novoEstado = getAppState();
+        responderJson(true, 'Coleção excluída com sucesso.', ['state' => getPublicClientState($novoEstado)]);
 
     // 11. Adicionar livro em uma coleção
     case 'add_to_collection':
@@ -722,22 +864,63 @@ switch ($acao) {
 
         // Verifica se o livro já está nessa coleção
         $stmtCheck = mysqli_prepare($con, "SELECT id FROM colecoes WHERE usuario_id = ? AND nome = ? AND livro_id = ?");
+        if (!$stmtCheck) {
+            responderJson(false, 'Não foi possível verificar se a obra já está na coleção.', [], 500);
+        }
         mysqli_stmt_bind_param($stmtCheck, "isi", $usuarioId, $nomeColecao, $bookId);
-        mysqli_stmt_execute($stmtCheck);
-        $jaExiste = mysqli_fetch_assoc(mysqli_stmt_get_result($stmtCheck));
+        if (!mysqli_stmt_execute($stmtCheck)) {
+            mysqli_stmt_close($stmtCheck);
+            responderJson(false, 'Não foi possível verificar se a obra já está na coleção.', [], 500);
+        }
+        $resultadoCheck = mysqli_stmt_get_result($stmtCheck);
+        if (!$resultadoCheck) {
+            mysqli_stmt_close($stmtCheck);
+            responderJson(false, 'Não foi possível verificar se a obra já está na coleção.', [], 500);
+        }
+        $jaExiste = mysqli_fetch_assoc($resultadoCheck);
         mysqli_stmt_close($stmtCheck);
 
         if (!$jaExiste) {
-            // Remove linha vazia (livro_id NULL) se a coleção acabou de ser criada
-            $stmtLimpa = mysqli_prepare($con, "DELETE FROM colecoes WHERE usuario_id = ? AND nome = ? AND livro_id IS NULL");
-            mysqli_stmt_bind_param($stmtLimpa, "is", $usuarioId, $nomeColecao);
-            mysqli_stmt_execute($stmtLimpa);
-            mysqli_stmt_close($stmtLimpa);
-
             $stmtIns = mysqli_prepare($con, "INSERT INTO colecoes (usuario_id, livro_id, nome) VALUES (?, ?, ?)");
+            if (!$stmtIns) {
+                responderJson(false, 'Não foi possível salvar a obra na coleção.', [], 500);
+            }
             mysqli_stmt_bind_param($stmtIns, "iis", $usuarioId, $bookId, $nomeColecao);
-            mysqli_stmt_execute($stmtIns);
+            if (!mysqli_stmt_execute($stmtIns)) {
+                mysqli_stmt_close($stmtIns);
+                responderJson(false, 'Não foi possível salvar a obra na coleção.', [], 500);
+            }
             mysqli_stmt_close($stmtIns);
+        }
+
+        // Mantém uma linha sem livro para que a coleção continue existindo vazia.
+        $stmtVazia = mysqli_prepare($con, "SELECT id FROM colecoes WHERE usuario_id = ? AND nome = ? AND livro_id IS NULL LIMIT 1");
+        if (!$stmtVazia) {
+            responderJson(false, 'Não foi possível verificar a coleção.', [], 500);
+        }
+        mysqli_stmt_bind_param($stmtVazia, "is", $usuarioId, $nomeColecao);
+        if (!mysqli_stmt_execute($stmtVazia)) {
+            mysqli_stmt_close($stmtVazia);
+            responderJson(false, 'Não foi possível verificar a coleção.', [], 500);
+        }
+        $resultadoVazia = mysqli_stmt_get_result($stmtVazia);
+        if (!$resultadoVazia) {
+            mysqli_stmt_close($stmtVazia);
+            responderJson(false, 'Não foi possível verificar a coleção.', [], 500);
+        }
+        $temLinhaVazia = mysqli_fetch_assoc($resultadoVazia);
+        mysqli_stmt_close($stmtVazia);
+        if (!$temLinhaVazia) {
+            $stmtVazia = mysqli_prepare($con, "INSERT INTO colecoes (usuario_id, livro_id, nome) VALUES (?, NULL, ?)");
+            if (!$stmtVazia) {
+                responderJson(false, 'Não foi possível preservar a coleção.', [], 500);
+            }
+            mysqli_stmt_bind_param($stmtVazia, "is", $usuarioId, $nomeColecao);
+            if (!mysqli_stmt_execute($stmtVazia)) {
+                mysqli_stmt_close($stmtVazia);
+                responderJson(false, 'Não foi possível preservar a coleção.', [], 500);
+            }
+            mysqli_stmt_close($stmtVazia);
         }
 
         $novoEstado = getAppState();
@@ -748,23 +931,77 @@ switch ($acao) {
     case 'remove_from_collection':
         $bookId = (int) ($dados['bookId'] ?? 0);
         $colId  = (int) ($dados['collectionId'] ?? 0);
+        if ($bookId <= 0 || $colId <= 0) {
+            responderJson(false, 'Selecione uma obra e uma coleção válidas.', [], 400);
+        }
 
         $stmtNome = mysqli_prepare($con, "SELECT nome FROM colecoes WHERE id = ? AND usuario_id = ? LIMIT 1");
+        if (!$stmtNome) {
+            responderJson(false, 'Não foi possível validar a coleção selecionada.', [], 500);
+        }
         mysqli_stmt_bind_param($stmtNome, "ii", $colId, $usuarioId);
-        mysqli_stmt_execute($stmtNome);
-        $linha = mysqli_fetch_assoc(mysqli_stmt_get_result($stmtNome));
+        if (!mysqli_stmt_execute($stmtNome)) {
+            mysqli_stmt_close($stmtNome);
+            responderJson(false, 'Não foi possível validar a coleção selecionada.', [], 500);
+        }
+        $resultadoNome = mysqli_stmt_get_result($stmtNome);
+        if (!$resultadoNome) {
+            mysqli_stmt_close($stmtNome);
+            responderJson(false, 'Não foi possível validar a coleção selecionada.', [], 500);
+        }
+        $linha = mysqli_fetch_assoc($resultadoNome);
         mysqli_stmt_close($stmtNome);
+        if (!$linha) {
+            responderJson(false, 'A coleção selecionada não foi encontrada para este usuário.', [], 404);
+        }
 
-        if ($linha) {
-            $nome = $linha['nome'];
-            $stmtDel = mysqli_prepare($con, "DELETE FROM colecoes WHERE usuario_id = ? AND nome = ? AND livro_id = ?");
-            mysqli_stmt_bind_param($stmtDel, "isi", $usuarioId, $nome, $bookId);
-            mysqli_stmt_execute($stmtDel);
+        $nome = $linha['nome'];
+        $stmtVazia = mysqli_prepare($con, "SELECT id FROM colecoes WHERE usuario_id = ? AND nome = ? AND livro_id IS NULL LIMIT 1");
+        if (!$stmtVazia) {
+            responderJson(false, 'Não foi possível verificar a coleção.', [], 500);
+        }
+        mysqli_stmt_bind_param($stmtVazia, "is", $usuarioId, $nome);
+        if (!mysqli_stmt_execute($stmtVazia)) {
+            mysqli_stmt_close($stmtVazia);
+            responderJson(false, 'Não foi possível verificar a coleção.', [], 500);
+        }
+        $resultadoVazia = mysqli_stmt_get_result($stmtVazia);
+        if (!$resultadoVazia) {
+            mysqli_stmt_close($stmtVazia);
+            responderJson(false, 'Não foi possível verificar a coleção.', [], 500);
+        }
+        $temLinhaVazia = mysqli_fetch_assoc($resultadoVazia);
+        mysqli_stmt_close($stmtVazia);
+        if (!$temLinhaVazia) {
+            $stmtVazia = mysqli_prepare($con, "INSERT INTO colecoes (usuario_id, livro_id, nome) VALUES (?, NULL, ?)");
+            if (!$stmtVazia) {
+                responderJson(false, 'Não foi possível preservar a coleção.', [], 500);
+            }
+            mysqli_stmt_bind_param($stmtVazia, "is", $usuarioId, $nome);
+            if (!mysqli_stmt_execute($stmtVazia)) {
+                mysqli_stmt_close($stmtVazia);
+                responderJson(false, 'Não foi possível preservar a coleção.', [], 500);
+            }
+            mysqli_stmt_close($stmtVazia);
+        }
+
+        $stmtDel = mysqli_prepare($con, "DELETE FROM colecoes WHERE usuario_id = ? AND nome = ? AND livro_id = ?");
+        if (!$stmtDel) {
+            responderJson(false, 'Não foi possível remover a obra da coleção.', [], 500);
+        }
+        mysqli_stmt_bind_param($stmtDel, "isi", $usuarioId, $nome, $bookId);
+        if (!mysqli_stmt_execute($stmtDel)) {
             mysqli_stmt_close($stmtDel);
+            responderJson(false, 'Não foi possível remover a obra da coleção.', [], 500);
+        }
+        $removido = mysqli_stmt_affected_rows($stmtDel);
+        mysqli_stmt_close($stmtDel);
+        if ($removido < 1) {
+            responderJson(false, 'A obra não foi encontrada nessa coleção.', [], 404);
         }
 
         $novoEstado = getAppState();
-        responderJson(true, 'Obra removida da coleção.', ['state' => getPublicClientState($novoEstado)]);
+        responderJson(true, 'Obra removida da coleção; a coleção foi mantida.', ['state' => getPublicClientState($novoEstado)]);
 
     // 13. Adicionar avaliação com estrelas e atualizar nota do livro
     case 'add_review':

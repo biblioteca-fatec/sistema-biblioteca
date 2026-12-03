@@ -1,5 +1,5 @@
 /**
- * Modais: Detalhes do Livro, Leitor PDF, Grifo, Dicionário, Audiobook e VLibras.
+ * Modais: Detalhes do Livro, Leitor PDF, Grifo, Dicionário e VLibras.
  */
 
 function handleBackdropClick(event, modalId, fecharFn) {
@@ -66,7 +66,6 @@ function openBookModal(id) {
 }
 
 function closeBookModal() {
-  stopAudioTimer();
   document.getElementById('bookModal').classList.add('hidden');
 }
 
@@ -185,35 +184,6 @@ function checkDictionary() {
   out.innerHTML = chave
     ? `<strong>${escapeHtml(chave.toUpperCase())}:</strong> ${escapeHtml(glossario[chave])}`
     : `<strong>${escapeHtml(selecao)}:</strong> Conceito técnico da bibliografia Fatec.`;
-}
-
-// 3. AUDIOBOOK (CRONÔMETRO SIMPLES)
-function formatAudioTime(segundos) {
-  const min = String(Math.floor(segundos / 60)).padStart(2, '0');
-  const seg = String(segundos % 60).padStart(2, '0');
-  return `${min}:${seg}`;
-}
-
-function stopAudioTimer() {
-  isPlayingAudio = false;
-  clearInterval(audioTimerId);
-  document.getElementById('audioBtn').textContent = '▶️ Audiobook';
-  document.getElementById('audioTime').textContent = 'Salvo em ' + formatAudioTime(audioSeconds);
-}
-
-function toggleAudio() {
-  if (isPlayingAudio) {
-    stopAudioTimer();
-    return;
-  }
-  isPlayingAudio = true;
-  document.getElementById('audioBtn').textContent = '⏸️ Pausar';
-  document.getElementById('audioTime').textContent = 'Ouvindo ' + formatAudioTime(audioSeconds) + '...';
-
-  audioTimerId = setInterval(() => {
-    audioSeconds += 1;
-    document.getElementById('audioTime').textContent = 'Ouvindo ' + formatAudioTime(audioSeconds) + '...';
-  }, 1000);
 }
 
 function shareNoDownload() {
