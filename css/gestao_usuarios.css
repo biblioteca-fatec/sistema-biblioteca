@@ -1,0 +1,37 @@
+/* Estilos específicos da seção gestao_usuarios.php */
+
+.usuarios-section .usuarios-table thead th:hover {
+  text-decoration: underline;
+}
+
+.usuarios-section .usuarios-table tbody tr:hover {
+  background-color: rgba(239, 231, 216, 0.4);
+}
+
+.dark .usuarios-section .usuarios-table tbody tr:hover {
+  background-color: rgba(41, 37, 36, 0.45);
+}
+
+.usuarios-section .collapse-toggle {
+  list-style: none;
+}
+
+.usuarios-section .collapse-toggle::-webkit-details-marker {
+  display: none;
+}
+
+.usuarios-section .collapse-toggle::before {
+  content: '▸';
+  display: inline-block;
+  margin-right: 0.5rem;
+  transition: transform 0.15s ease;
+}
+
+.usuarios-section details[open] > .collapse-toggle::before {
+  transform: rotate(90deg);
+}
+
+.usuarios-section .pager-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

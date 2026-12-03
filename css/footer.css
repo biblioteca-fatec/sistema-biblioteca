@@ -1,0 +1,139 @@
+.library-footer {
+    position: relative;
+    width: 100%;
+    margin-top: auto;
+    background: #762c2c;
+    color: #f7eee6;
+    overflow: hidden;
+}
+
+/* Folhas decorativas discretas nos cantos*/
+.library-footer::before,
+.library-footer::after {
+    content: "";
+    position: absolute;
+    bottom: 48px;
+    width: 130px;
+    height: 150px;
+    background-repeat: no-repeat;
+    background-size: contain;
+    opacity: 0.14;
+    pointer-events: none;
+}
+
+.library-footer::before {
+    left: -10px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 140' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 135C28 92 56 52 96 20'/%3E%3Cpath d='M36 102C20 88 16 68 26 48C43 58 49 78 36 102Z'/%3E%3Cpath d='M56 76C73 73 89 81 96 96C79 103 63 93 56 76Z'/%3E%3Cpath d='M72 48C60 35 60 18 72 6C84 18 84 35 72 48Z'/%3E%3C/svg%3E");
+}
+
+.library-footer::after {
+    right: -10px;
+    transform: scaleX(-1);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 140' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 135C28 92 56 52 96 20'/%3E%3Cpath d='M36 102C20 88 16 68 26 48C43 58 49 78 36 102Z'/%3E%3Cpath d='M56 76C73 73 89 81 96 96C79 103 63 93 56 76Z'/%3E%3Cpath d='M72 48C60 35 60 18 72 6C84 18 84 35 72 48Z'/%3E%3C/svg%3E");
+}
+
+.library-footer__main {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 1.15fr 1.3fr 1.15fr;
+    gap: 24px;
+    padding: 18px 28px;
+    align-items: start;
+}
+
+.library-footer__brand-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 18px;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.library-footer__brand-icon {
+    display: flex;
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+}
+
+.library-footer__brand-icon svg {
+    width: 100%;
+    height: 100%;
+}
+
+.library-footer__institution {
+    display: block;
+    margin: 4px 0 8px 40px;
+    font-size: 13px;
+    color: #eadbd3;
+}
+
+.library-footer__brand p {
+    margin: 6px 0 0;
+    color: #eadbd3;
+    font-size: 12px;
+    line-height: 1.45;
+    max-width: 260px;
+}
+
+/* Linhas verticais finas separando as colunas */
+.library-footer__column {
+    border-left: 1px solid rgba(255, 255, 255, 0.22);
+    padding-left: 24px;
+}
+
+.library-footer__column h2 {
+    margin: 0 0 8px;
+    color: #ffffff;
+    font-size: 13.5px;
+    font-weight: 700;
+}
+
+.library-footer__column h3 {
+    margin: 8px 0 3px;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.library-footer__column p {
+    margin: 4px 0;
+    color: #eadbd3;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.library-footer__bottom {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 16px;
+    background: #5d2023;
+    color: #eadbd3;
+    font-size: 11.5px;
+    text-align: center;
+}
+
+@media (max-width: 768px) {
+    .library-footer__main {
+        grid-template-columns: 1fr;
+        gap: 18px;
+        padding: 18px 20px;
+    }
+
+    .library-footer__column {
+        border-left: none;
+        border-top: 1px solid rgba(255, 255, 255, 0.2);
+        padding-left: 0;
+        padding-top: 14px;
+    }
+
+    .library-footer__institution {
+        margin-left: 0;
+    }
+}

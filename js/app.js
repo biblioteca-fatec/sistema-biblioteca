@@ -1,229 +1,547 @@
+
 /**
- * Estado global, utilitários, tema, navegação por abas e comunicação com a API PHP.
+ * Controle geral do sistema: estado inicial, comunicação com php/api.php,
+ * abas, notificações e tema.
  */
 
-const initialStateEl = document.getElementById('initial-state');
-let appState = initialStateEl ? JSON.parse(initialStateEl.textContent) : {
-  currentRole: 1,
-  currentUser: { role: 1, name: 'Ana Laura', roleLabel: 'Nível 1 • Aluna', ra: '0040482511001', raDisplay: 'RA: 0040482511001 • Curso: ADS', course: 'ADS', email: 'ana.laura@fatec.sp.gov.br', avatar: 'A' },
-  categories: [],
-  courses: {},
-  users: {},
-  books: [],
-  collections: [],
-  loans: [],
-  reviews: {},
-  highlights: {},
-  glossary: {},
-  supportTickets: [],
-  notifications: [],
-  activeLoansCount: 0
-};
+// =========================================
+// ESTADO INICIAL
+// =========================================
 
+const estadoInicialEl = document.getElementById('initial-state');
+
+let appState = estadoInicialEl
+  ? JSON.parse(estadoInicialEl.textContent)
+  : {};
+
+// Variáveis de controle da tela
 let activeCategory = 'TODOS';
 let onlyRecommended = false;
 let onlyTopRated = false;
 let activeTab = 'estantes';
 let selectedBookId = null;
 let isTranslated = false;
-let isPlayingAudio = false;
-let audioSeconds = 220; // 03:40
-let audioTimerId = null;
 let sortState = { key: 'loans', asc: false };
-let toastTimerId = null;
 
-function escapeHtml(value) {
-  return String(value ?? '')
+
+// =========================================
+// FUNÇÕES AUXILIARES
+// =========================================
+
+function escapeHtml(texto) {
+  return String(texto ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+    .replace(/"/g, '&quot;');
 }
 
+// Texto do formato: PDF, FÍSICO ou FÍSICO + PDF (obra física que também tem link de PDF)
+function rotuloFormato(livro) {
+  if (livro.format === 'FÍSICO' && livro.pdfUrl) return 'FÍSICO + PDF';
+  return livro.format;
+}
+
+// Retorna o objeto do livro aberto no modal
 function getSelectedBook() {
   if (!selectedBookId) return null;
-  return appState.books.find(b => Number(b.id) === Number(selectedBookId)) || null;
+  for (const livro of appState.books || []) {
+    if (Number(livro.id) === Number(selectedBookId)) {
+      return livro;
+    }
+  }
+  return null;
 }
 
-function showToast(message, type = 'info') {
+// Mostra uma mensagem rápida (toast) no canto da tela
+function showToast(mensagem, tipo = 'info') {
+  if (mensagem === window.__popupSucessoMsg) return; // o pop-up já mostrou esta mensagem
   let toast = document.getElementById('appToast');
+
   if (!toast) {
     toast = document.createElement('div');
     toast.id = 'appToast';
-    toast.setAttribute('role', 'status');
     document.body.appendChild(toast);
   }
-  toast.textContent = message;
-  toast.className = 'app-toast' + (type === 'error' ? ' is-error' : type === 'success' ? ' is-success' : '');
+
+  toast.textContent = mensagem;
+
+  toast.className = 'app-toast' +
+    (tipo === 'error'
+      ? ' is-error'
+      : tipo === 'success'
+        ? ' is-success'
+        : '');
+
   toast.classList.remove('hidden');
 
-  if (toastTimerId) clearTimeout(toastTimerId);
-  toastTimerId = setTimeout(() => {
+  setTimeout(() => {
     toast.classList.add('hidden');
-  }, 3600);
+  }, 3500);
 }
+
+
+// =========================================
+// COMUNICAÇÃO COM PHP
+// =========================================
 
 async function apiRequest(action, payload = {}) {
-  const isFormData = payload instanceof FormData;
-  const options = { method: 'POST' };
+  payload = await anexarSenhaConfirmacao(action, payload);
+  const opcoes = { method: 'POST' };
 
-  if (isFormData) {
+  if (payload instanceof FormData) {
     payload.append('action', action);
-    options.body = payload;
+    opcoes.body = payload;
   } else {
-    options.headers = { 'Content-Type': 'application/json' };
-    options.body = JSON.stringify({ action, ...payload });
+    opcoes.headers = {
+      'Content-Type': 'application/json'
+    };
+
+    opcoes.body = JSON.stringify({
+      action,
+      ...payload
+    });
   }
 
-  const response = await fetch('php/api.php', options);
-  const data = await response.json();
+  const resposta = await fetch('php/api.php', opcoes);
+  const dados = await resposta.json();
 
-  if (!response.ok || !data.ok) {
-    throw new Error(data.message || 'Erro ao processar solicitação.');
+  // Sessão expirada
+  if (resposta.status === 401 && dados.redirect) {
+    window.location.href = dados.redirect;
+    return;
   }
 
-  if (data.state) {
-    appState = data.state;
+  if (!resposta.ok || !dados.ok) {
+    throw new Error(
+      dados.message || 'Erro ao processar solicitação.'
+    );
+  }
+
+  // Sincroniza o estado atualizado
+  if (dados.state) {
+    appState = dados.state;
     syncUserUI();
   }
-  return data;
+
+    // Pop-up de sucesso para as ações que alteram o banco
+  if (acaoPedeSenha(action)) {
+    window.__popupSucessoMsg = dados.message;
+    mostrarPopupSucesso(dados.message);
+  }
+  return dados;
 }
+
+
+// =========================================
+// ATUALIZAÇÃO DOS DADOS DO USUÁRIO
+// =========================================
 
 function syncUserUI() {
   const user = appState.currentUser || {};
   const role = Number(appState.currentRole || 1);
 
-  const nameEl = document.getElementById('userDisplayName');
-  const roleEl = document.getElementById('userDisplayRole');
-  const raEl = document.getElementById('userDisplayRA');
-  const letterEl = document.getElementById('userAvatarLetter');
-  const gestaoBtn = document.getElementById('side-gestao');
-  const adminBox = document.getElementById('adminLevel3Box');
-  const badgeEl = document.getElementById('loanBadgeCount');
-  const supportEmail = document.getElementById('supportEmailInput');
-  const authRa = document.getElementById('authRaInput');
+  const camposPerfil = {
+    userDisplayName: user.name || '',
+    userDisplayRole: user.roleLabel || '',
+    userDisplayRA: user.ra || '',
+    userDisplayCourse: user.course || '',
+    userDisplayEmail: user.email || '',
+    userAvatarLetter: user.avatar || 'U'
+  };
 
-  if (nameEl) nameEl.textContent = user.name || '';
-  if (roleEl) roleEl.textContent = user.roleLabel || '';
-  if (raEl) raEl.textContent = user.raDisplay || '';
-  if (letterEl) letterEl.textContent = user.avatar || 'U';
-  if (supportEmail && !supportEmail.dataset.dirty) supportEmail.value = user.email || '';
-  if (authRa) authRa.value = user.ra || '';
+  Object.entries(camposPerfil).forEach(([id, valor]) => {
+    const elemento = document.getElementById(id);
 
-  if (gestaoBtn) {
-    gestaoBtn.classList.toggle('hidden', role < 2);
-  }
-  if (adminBox) {
-    adminBox.classList.toggle('hidden', role !== 3);
-  }
-  if (badgeEl) {
-    const activeLoans = Number(appState.activeLoansCount ?? 0);
-    badgeEl.textContent = String(activeLoans);
-    badgeEl.classList.toggle('hidden', activeLoans <= 0);
-  }
-}
-
-function setActiveSidebarBtn(activeId) {
-  document.querySelectorAll('.side-nav-btn').forEach(btn => {
-    btn.classList.toggle('is-active', btn.id === activeId);
-  });
-}
-
-function switchTab(tab, keepShelfFilterMode = false) {
-  activeTab = tab;
-  ['estantes', 'colecoes', 'emprestimos', 'suporte', 'gestao'].forEach(id => {
-    const sec = document.getElementById(`tab-${id}`);
-    if (sec) sec.classList.add('hidden');
-  });
-
-  const targetSec = document.getElementById(`tab-${tab}`);
-  if (targetSec) targetSec.classList.remove('hidden');
-
-  if (!keepShelfFilterMode) {
-    setActiveSidebarBtn(`side-${tab}`);
-  }
-
-  if (tab === 'colecoes' && typeof renderCollections === 'function') renderCollections();
-  if (tab === 'emprestimos' && typeof renderLoans === 'function') renderLoans();
-  if (tab === 'gestao' && typeof renderReportTable === 'function') renderReportTable();
-  if (tab === 'suporte' && typeof renderSupportTickets === 'function') renderSupportTickets();
-}
-
-async function switchRole(role) {
-  closeAllPopovers();
-  try {
-    await apiRequest('switch_role', { role });
-    if (Number(role) === 1 && activeTab === 'gestao') {
-      switchTab('estantes');
-    } else if (activeTab === 'gestao' && typeof renderReportTable === 'function') {
-      renderReportTable();
+    if (elemento) {
+      elemento.textContent = valor;
     }
-    if (typeof renderShelf === 'function') renderShelf();
-    showToast(`Perfil alterado para ${appState.currentUser.name}.`, 'success');
-  } catch (err) {
-    showToast(err.message, 'error');
+  });
+
+  // E-mail do suporte
+  const supportEmail = document.getElementById('supportEmailInput');
+
+  if (supportEmail) {
+    supportEmail.value = user.email || '';
   }
+
+  // Controle de acesso do menu lateral
+  const gestao = document.getElementById('side-gestao');
+
+  if (gestao) {
+    gestao.classList.toggle('hidden', role < 2);
+  }
+
+  const usuarios = document.getElementById('side-usuarios');
+
+  if (usuarios) {
+    usuarios.classList.toggle('hidden', role !== 3);
+  }
+
+  // Contador de empréstimos
+  const badge = document.getElementById('loanBadgeCount');
+  const ativos = Number(appState.activeLoansCount || 0);
+
+  if (badge) {
+    badge.textContent = ativos;
+    badge.classList.toggle('hidden', ativos <= 0);
+  }
+
+  renderNotifications();
 }
 
-function togglePopover(popoverId) {
-  const target = document.getElementById(popoverId);
-  if (!target) return;
-  const willOpen = target.classList.contains('hidden');
-  closeAllPopovers();
-  if (willOpen) {
-    target.classList.remove('hidden');
+
+// =========================================
+// NOTIFICAÇÕES
+// =========================================
+
+function renderNotifications() {
+  const list = document.getElementById('notificationsList');
+  const badge = document.getElementById('notificationBadge');
+
+  const notificacoes = Array.isArray(appState.notifications)
+    ? appState.notifications
+    : [];
+
+  const ativas = Number(appState.activeLoansCount || 0);
+
+  if (badge) {
+    badge.textContent = ativas;
+    badge.classList.toggle('hidden', ativas <= 0);
   }
+
+  if (!list) return;
+
+  if (notificacoes.length === 0) {
+    list.innerHTML =
+      '<li class="text-stone-500">Nenhuma notificação no momento.</li>';
+    return;
+  }
+
+  list.innerHTML = notificacoes.map(notificacao => {
+    const titulo = typeof notificacao === 'string'
+      ? 'Aviso'
+      : notificacao.title;
+
+    const mensagem = typeof notificacao === 'string'
+      ? notificacao
+      : notificacao.message;
+
+    return `
+      <li class="flex items-start gap-2">
+        <span class="text-[#b21e23] font-bold">•</span>
+        <span>
+          <strong class="text-stone-800 dark:text-stone-100">
+            ${escapeHtml(titulo || 'Aviso')}
+          </strong>
+          <br>
+          ${escapeHtml(mensagem || '')}
+        </span>
+      </li>
+    `;
+  }).join('');
 }
 
-function closeAllPopovers() {
-  document.querySelectorAll('.header-popover').forEach(el => {
-    el.classList.add('hidden');
+
+// =========================================
+// SIDEBAR
+// =========================================
+
+function setActiveSidebarBtn(idBotao) {
+  document.querySelectorAll('.side-nav-btn').forEach(btn => {
+    btn.classList.toggle('is-active', btn.id === idBotao);
   });
 }
 
-function applySavedTheme() {
-  const saved = localStorage.getItem('biblioteca_theme');
-  const isDark = saved === 'dark';
-  document.documentElement.classList.toggle('dark', isDark);
-  const icon = document.getElementById('themeIcon');
-  if (icon) icon.textContent = isDark ? '☀️' : '🌙';
+
+// =========================================
+// TROCA ENTRE AS ABAS PRINCIPAIS
+// =========================================
+
+function switchTab(aba, manterFiltro = false) {
+
+  const abas = [
+    'estantes',
+    'colecoes',
+    'emprestimos',
+    'suporte',
+    'gestao',
+    'usuarios',
+    'perfil'
+  ];
+
+  if (!abas.includes(aba)) {
+    console.warn('Aba inválida:', aba);
+    return;
+  }
+
+  const abaSelecionada = document.getElementById('tab-' + aba);
+
+  if (!abaSelecionada) {
+    const url = new URL('index.php', window.location.href);
+    if (aba !== 'estantes') {
+      url.searchParams.set('tab', aba);
+    }
+    window.location.assign(url.href);
+    return;
+  }
+
+  activeTab = aba;
+
+  // Esconde somente as páginas centrais
+  abas.forEach(id => {
+    const elemento = document.getElementById('tab-' + id);
+
+    if (elemento) {
+      elemento.classList.add('hidden');
+    }
+  });
+
+  // Mostra a página escolhida
+  abaSelecionada.classList.remove('hidden');
+
+  // Atualiza o botão ativo do sidebar
+  if (!manterFiltro) {
+    setActiveSidebarBtn('side-' + aba);
+  }
+
+  // Atualiza o conteúdo da página selecionada
+  if (aba === 'colecoes' &&
+      typeof renderCollections === 'function') {
+    renderCollections();
+  }
+
+  if (aba === 'emprestimos' &&
+      typeof renderLoans === 'function') {
+    renderLoans();
+  }
+
+  if (aba === 'gestao' &&
+      typeof renderReportTable === 'function') {
+    renderReportTable();
+  }
+
+  if (aba === 'usuarios' &&
+      typeof carregarUsuarios === 'function') {
+    carregarUsuarios();
+  }
+
+  if (aba === 'perfil' &&
+      typeof renderProfile === 'function') {
+    renderProfile();
+  }
+
+  if (aba === 'suporte') {
+    if (typeof renderSupportTickets === 'function') {
+      renderSupportTickets();
+    }
+
+    if (typeof recommendByTopic === 'function') {
+      recommendByTopic();
+    }
+  }
 }
+
+
+// =========================================
+// ENCERRAR SESSÃO
+// =========================================
+
+async function logout() {
+  try {
+    const res = await apiRequest('logout');
+
+    window.location.href = res.redirect || 'login.php';
+  } catch (erro) {
+    showToast(erro.message, 'error');
+  }
+}
+
+
+// =========================================
+// MENUS SUSPENSOS
+// =========================================
+
+function closeAllPopovers(except = null) {
+  document.querySelectorAll('details[data-popover-root][open]')
+    .forEach(popover => {
+      if (popover !== except) {
+        popover.open = false;
+
+        const trigger = popover.querySelector(
+          'summary[aria-controls]'
+        );
+
+        if (trigger) {
+          trigger.setAttribute('aria-expanded', 'false');
+        }
+      }
+    });
+}
+
+
+// =========================================
+// INICIALIZAÇÃO GERAL
+// =========================================
 
 document.addEventListener('DOMContentLoaded', () => {
-  applySavedTheme();
+
+  // =========================================
+  // TEMA CLARO E ESCURO
+  // =========================================
+
+  const themeIcon = document.getElementById('themeIcon');
+  const themeLabel = document.getElementById('themeLabel');
+  const themeToggle = document.getElementById('themeToggle');
+
+  const atualizarControleTema = (escuro) => {
+
+    if (themeIcon) {
+      themeIcon.textContent = escuro ? '☀️' : '🌙';
+    }
+
+    if (themeLabel) {
+      themeLabel.textContent = escuro
+        ? 'Modo escuro'
+        : 'Modo claro';
+    }
+
+    if (themeToggle) {
+      themeToggle.setAttribute(
+        'aria-pressed',
+        String(escuro)
+      );
+    }
+  };
+
+  const escuro =
+    localStorage.getItem('biblioteca_theme') === 'dark';
+
+  document.documentElement.classList.toggle('dark', escuro);
+
+  atualizarControleTema(escuro);
+
+  if (themeToggle) {
+    themeToggle.addEventListener('click', () => {
+
+      const ativouEscuro =
+        document.documentElement.classList.toggle('dark');
+
+      localStorage.setItem(
+        'biblioteca_theme',
+        ativouEscuro ? 'dark' : 'light'
+      );
+
+      atualizarControleTema(ativouEscuro);
+    });
+  }
+
+
+  // =========================================
+  // MENUS SUSPENSOS
+  // =========================================
+
+  document.querySelectorAll('details[data-popover-root]')
+    .forEach(popover => {
+
+      const trigger = popover.querySelector(
+        'summary[aria-controls]'
+      );
+
+      popover.addEventListener('toggle', () => {
+
+        if (trigger) {
+          trigger.setAttribute(
+            'aria-expanded',
+            String(popover.open)
+          );
+        }
+
+        if (popover.open) {
+          closeAllPopovers(popover);
+        }
+      });
+    });
+
+
+  // =========================================
+  // ATALHOS DE PERFIL
+  // =========================================
+
+  document.querySelectorAll('[data-profile-tab]')
+    .forEach(button => {
+
+      button.addEventListener('click', () => {
+
+        switchTab(button.dataset.profileTab);
+
+        closeAllPopovers();
+      });
+    });
+
+
+  // =========================================
+  // BOTÃO SAIR
+  // =========================================
+
+  const logoutBtn = document.getElementById('logoutBtn');
+
+  if (logoutBtn) {
+    logoutBtn.addEventListener('click', () => {
+      closeAllPopovers();
+      logout();
+    });
+  }
+
+
+  // =========================================
+  // FECHAR MENUS AO CLICAR FORA
+  // =========================================
+
+  document.addEventListener('click', (e) => {
+
+    const target = e.target instanceof Element
+      ? e.target
+      : null;
+
+    if (!target || !target.closest('[data-popover-root]')) {
+      closeAllPopovers();
+    }
+  });
+
+
+  // =========================================
+  // FECHAR MODAIS COM ESC
+  // =========================================
+
+  document.addEventListener('keydown', (e) => {
+
+    if (e.key === 'Escape') {
+
+      closeAllPopovers();
+
+      if (typeof closeBookModal === 'function') {
+        closeBookModal();
+      }
+    }
+  });
+
+
+  // =========================================
+  // INICIALIZAÇÃO DA BIBLIOTECA
+  // =========================================
+
   syncUserUI();
 
-  const themeBtn = document.getElementById('themeToggle');
-  if (themeBtn) {
-    themeBtn.addEventListener('click', () => {
-      const isDark = document.documentElement.classList.toggle('dark');
-      localStorage.setItem('biblioteca_theme', isDark ? 'dark' : 'light');
-      const icon = document.getElementById('themeIcon');
-      if (icon) icon.textContent = isDark ? '☀️' : '🌙';
-    });
+  // Exibe a estante inicial
+  const requestedTab = new URLSearchParams(window.location.search).get('tab');
+  if (requestedTab && document.getElementById('tab-' + requestedTab)) {
+    switchTab(requestedTab);
+    if (requestedTab === 'estantes' && typeof renderShelf === 'function') {
+      renderShelf();
+    }
+  } else if (typeof renderShelf === 'function') {
+    renderShelf();
   }
 
-  const supportEmail = document.getElementById('supportEmailInput');
-  if (supportEmail) {
-    supportEmail.addEventListener('input', () => {
-      supportEmail.dataset.dirty = '1';
-    });
-  }
-
-  document.addEventListener('click', (event) => {
-    if (!event.target.closest('[data-popover-root]')) {
-      closeAllPopovers();
-    }
-  });
-
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') {
-      closeAllPopovers();
-      if (typeof closeBookModal === 'function') closeBookModal();
-      if (typeof closeAuthModal === 'function') closeAuthModal();
-    }
-  });
-
-  if (typeof renderShelf === 'function') renderShelf();
 });

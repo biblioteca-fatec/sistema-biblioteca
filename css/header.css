@@ -1,22 +1,108 @@
+
 /* Estilos específicos da seção header.php */
 
-.library-header .notif-dot {
+/* Notificações */
+.library-header .notification-badge {
   position: absolute;
-  top: 0.25rem;
-  right: 0.25rem;
-  width: 0.42rem;
-  height: 0.42rem;
+  top: -0.3rem;
+  right: -0.3rem;
+  min-width: 1.05rem;
+  height: 1.05rem;
+  padding: 0 0.2rem;
   border-radius: 9999px;
   background-color: #b21e23;
+  color: #ffffff;
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1.05rem;
+  text-align: center;
 }
 
-.library-header .cat-pill.is-active {
+/* Botões de atalhos */
+.library-header .quick-filter-btn.is-active {
   background-color: #4a3723;
   color: #ffffff;
   border-color: transparent;
   font-weight: 700;
 }
 
+/* Menus suspensos */
 .library-header .header-popover {
   transform-origin: top right;
+}
+
+.library-header summary {
+  list-style: none;
+}
+
+.library-header summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Resumo do perfil */
+.profile-summary {
+  border-color: #a7f3d0;
+  background-color: #ecfdf5;
+}
+
+.dark .profile-summary {
+  border-color: #064e3b;
+  background-color: rgba(2, 44, 34, 0.4);
+}
+
+/* Primeira linha do cabeçalho */
+.header-main-row {
+  position: relative;
+  height: 112px;
+  min-height: 112px;
+  box-sizing: border-box;
+  align-items: center;
+}
+
+/* Linha vermelha: laterais grossas e centro fino */
+.header-main-row::after {
+  content: "";
+  position: absolute;
+  left: -175px;
+  right: -24px;
+  bottom: -2px;
+  height: 23px;
+  background-color: #b21e23;
+
+ clip-path: polygon(
+    0 0,
+    10% 25%,
+    25% 60%,
+    50% 85%,
+    75% 60%,
+    90% 25%,
+    100% 0,
+    100% 100%,
+    0 100%
+
+  );
+
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Mantém o conteúdo do cabeçalho acima da linha vermelha */
+.header-main-row > div {
+    position: relative;
+    z-index: 1;
+}
+
+/* Mantém os menus suspensos na frente da linha */
+.library-header .header-popover {
+    z-index: 60;
+}
+
+/* Adaptação para telas menores */
+@media (max-width: 900px) {
+  .header-main-row {
+    height: auto;
+    min-height: 112px;
+    flex-wrap: wrap;
+    padding-bottom: 12px;
+  }
 }

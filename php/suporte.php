@@ -5,6 +5,7 @@ if (!isset($state)) {
 }
 $cssBase = getCssBase(__FILE__);
 $currentUser = getCurrentUser($state);
+$userCourse = $currentUser['course'] ?? 'ADS';
 ?>
 <link rel="stylesheet" href="<?= e($cssBase) ?>suporte.css">
 
@@ -12,8 +13,8 @@ $currentUser = getCurrentUser($state);
 <section id="tab-suporte" class="suporte-section hidden grid grid-cols-1 lg:grid-cols-2 gap-4">
   <div class="suporte-card bg-[#fbf8f2] dark:bg-[#1b1815] p-5 rounded-2xl border border-[#e5dccb] dark:border-stone-800 space-y-4">
     <div>
-      <h2 class="text-lg font-bold mb-1">✉️ Suporte Técnico via E-mail Institucional</h2>
-      <p class="text-xs text-stone-500 dark:text-stone-400">Canal direto com a Biblioteca da Fatec Araraquara.</p>
+      <h2 class="text-lg font-bold mb-1">Suporte Técnico via E-mail Institucional</h2>
+      <p class="text-xs text-stone-500 dark:text-stone-400">Linha de suporte com Fatec Araraquara</p><br>
     </div>
     <form onsubmit="submitSupport(event)" class="space-y-3 text-xs">
       <div>
@@ -28,22 +29,9 @@ $currentUser = getCurrentUser($state);
     </form>
 
     <div id="supportTicketsBox" class="hidden pt-3 border-t border-[#e5dccb] dark:border-stone-800">
-      <p class="text-xs font-bold mb-2">📩 Chamados Recentes Enviados</p>
+      <p class="text-xs font-bold mb-2">Chamados Recentes Enviados</p>
       <div id="supportTicketsList" class="space-y-2 text-xs"></div>
     </div>
   </div>
 
-  <div class="suporte-card bg-[#fbf8f2] dark:bg-[#1b1815] p-5 rounded-2xl border border-[#e5dccb] dark:border-stone-800">
-    <h2 class="text-lg font-bold mb-1">✨ Recomendação Inteligente por Tema / Curso</h2>
-    <p class="text-xs text-stone-500 dark:text-stone-400 mb-3">Digite o tema do seu trabalho ou disciplina para encontrar obras no acervo.</p>
-    <form onsubmit="recommendByTopic(event)" class="flex gap-2 mb-3">
-      <input id="topicSearchInput" type="text" placeholder="Ex: PHP procedural, SQL, UML, Gestão..." class="flex-1 text-xs p-2.5 rounded-lg border dark:bg-stone-800 dark:border-stone-700" />
-      <button type="submit" class="px-4 py-2 rounded-lg bg-[#b21e23] text-white text-xs font-bold hover:opacity-90 transition">Buscar</button>
-    </form>
-    <div id="topicRecommendOutput" class="p-3.5 rounded-xl bg-[#f3eadc] dark:bg-stone-800 text-xs space-y-1.5">
-      <p class="font-semibold">Sugestões prontas para o seu curso (<?= e($currentUser['course']) ?>):</p>
-      <button type="button" onclick="openBookModal(1)" class="block text-left hover:underline">• PHP &amp; MySQL: Desenvolvimento Web Procedural (★ 4.9)</button>
-      <button type="button" onclick="openBookModal(5)" class="block text-left hover:underline">• Sistemas de Banco de Dados Relacionais (★ 4.9)</button>
-    </div>
-  </div>
 </section>
