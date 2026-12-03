@@ -5,25 +5,33 @@ if (!isset($state)) {
 }
 $cssBase = getCssBase(__FILE__);
 $courses = $state['courses'] ?? [];
+$ehAdmin = (int) ($state['currentRole'] ?? 1) === 3;
 ?>
 <link rel="stylesheet" href="<?= e($cssBase) ?>gestao_usuarios.css">
 
-<!-- ABA: GESTÃO DE USUÁRIOS (somente Nível 3 Admin; o servidor também bloqueia os demais) -->
+<!-- ABA: GESTÃO DE USUÁRIOS (Admin: todos os níveis) / CADASTRO DE ALUNOS (Bibliotecário). O servidor confere a permissão. -->
 <section id="tab-usuarios" class="usuarios-section hidden space-y-4">
 
-  <div class="bg-[#fbf8f2] dark:bg-[#1b1815] p-5 rounded-2xl border-2 border-[#b21e23]/40">
-    <h2 class="text-lg font-bold text-[#b21e23]">Gestão de Usuários (Exclusivo Nível 3)</h2>
-    <p class="text-xs text-stone-500 dark:text-stone-400 mt-1">Somente o administrador cadastra funcionários e novos administradores e remove alunos e funcionários. Alunos também podem criar a própria conta na tela de login.</p>
+  <div class="bg-[#fbf8f2] dark:bg-[#1b1815] p-5 rounded-2xl border-2 <?= $ehAdmin ? 'border-[#b21e23]/40' : 'border-amber-700/30' ?>">
+    <?php if ($ehAdmin): ?>
+      <h2 class="text-lg font-bold text-[#b21e23]">👥 Gestão de Usuários</h2>
+      <p class="text-xs text-stone-500 dark:text-stone-400 mt-1">Cadastre alunos, funcionários e administradores e remova alunos e funcionários. Alunos não se cadastram sozinhos: toda conta é criada aqui.</p>
+    <?php else: ?>
+      <h2 class="text-lg font-bold text-amber-800 dark:text-amber-300">🎓 Cadastro de Alunos</h2>
+      <p class="text-xs text-stone-500 dark:text-stone-400 mt-1">Cadastre e consulte os alunos da biblioteca. Funcionários e administradores são cadastrados pelo administrador.</p>
+    <?php endif; ?>
 
     <details class="mt-4 rounded-xl border border-[#e5dccb] dark:border-stone-700 bg-white dark:bg-stone-900">
-      <summary class="cursor-pointer px-4 py-2.5 text-xs font-bold text-[#4a3723] dark:text-amber-300">＋ Cadastrar novo usuário</summary>
+      <summary class="collapse-toggle cursor-pointer px-4 py-2.5 text-xs font-bold text-[#4a3723] dark:text-amber-300"><?= $ehAdmin ? 'Cadastrar novo usuário' : 'Cadastrar novo aluno' ?></summary>
       <form id="userCrudForm" onsubmit="salvarUsuario(event)" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs p-4 pt-2">
         <div>
           <label for="userFormNivel" class="font-bold block mb-1">Tipo de usuário *</label>
           <select id="userFormNivel" class="w-full p-2 rounded-lg border dark:bg-stone-800 dark:border-stone-700">
-            <option value="Bibliotecario">Funcionário (Bibliotecário)</option>
-            <option value="Admin">Administrador</option>
             <option value="Aluno">Aluno</option>
+            <?php if ($ehAdmin): ?>
+              <option value="Bibliotecario">Funcionário (Bibliotecário)</option>
+              <option value="Admin">Administrador</option>
+            <?php endif; ?>
           </select>
         </div>
         <div>
@@ -73,6 +81,7 @@ $courses = $state['courses'] ?? [];
         <label for="userSearch" class="font-bold block mb-1">Buscar</label>
         <input id="userSearch" type="search" oninput="buscarUsuariosComAtraso()" placeholder="Nome, RA ou e-mail..." class="w-full p-2 rounded-lg border bg-white dark:bg-stone-800 dark:border-stone-700" />
       </div>
+      <?php if ($ehAdmin): ?>
       <div>
         <label for="userLevelFilter" class="font-bold block mb-1">Tipo</label>
         <select id="userLevelFilter" onchange="aplicarFiltrosUsuarios()" class="w-full p-2 rounded-lg border bg-white dark:bg-stone-800 dark:border-stone-700">
@@ -83,6 +92,7 @@ $courses = $state['courses'] ?? [];
           <option value="Admin">Somente administradores</option>
         </select>
       </div>
+      <?php endif; ?>
       <div>
         <label for="userCourseFilter" class="font-bold block mb-1">Curso</label>
         <select id="userCourseFilter" onchange="aplicarFiltrosUsuarios()" class="w-full p-2 rounded-lg border bg-white dark:bg-stone-800 dark:border-stone-700">
@@ -128,7 +138,9 @@ $courses = $state['courses'] ?? [];
             <th class="p-2.5" onclick="sortUsers('level')">Nível ⇅</th>
             <th class="p-2.5" onclick="sortUsers('course')">Curso ⇅</th>
             <th class="p-2.5" onclick="sortUsers('email')">E-mail ⇅</th>
-            <th class="p-2.5 cursor-default">Ação</th>
+            <?php if ($ehAdmin): ?>
+              <th class="p-2.5 cursor-default">Ação</th>
+            <?php endif; ?>
           </tr>
         </thead>
         <tbody id="usersTableBody" class="divide-y divide-stone-200 dark:divide-stone-800"></tbody>

@@ -15,7 +15,7 @@ $cssBase = getCssBase(__FILE__);
       <p class="text-xs text-stone-500 dark:text-stone-400">Organize obras salvas para TCC, disciplinas e leitura futura.</p>
     </div>
     <form onsubmit="createCollection(event)" class="flex gap-2">
-      <input id="newCollectionInput" type="text" placeholder="Nome da nova coleção..." class="text-xs px-3 py-1.5 rounded-lg border dark:bg-stone-800 dark:border-stone-700" />
+      <input id="newCollectionInput" type="text" maxlength="100" placeholder="Nome da nova coleção..." class="text-xs px-3 py-1.5 rounded-lg border dark:bg-stone-800 dark:border-stone-700" />
       <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-[#4a3723] text-white text-xs font-bold hover:opacity-90 transition">+ Criar Coleção</button>
     </form>
   </div>

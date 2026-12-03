@@ -60,6 +60,7 @@ $publicState = getPublicClientState($state);
   <script id="initial-state" type="application/json"><?= json_encode($publicState, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?></script>
 
   <!-- Módulos JS (?v= evita usar versão antiga em cache do navegador) -->
+   <script src="js/confirma_senha.js?v=<?= (int) filemtime(__DIR__ . '/js/confirma_senha.js') ?>"></script>
   <script src="js/app.js?v=<?= (int) filemtime(__DIR__ . '/js/app.js') ?>"></script>
   <script src="js/estantes.js?v=<?= (int) filemtime(__DIR__ . '/js/estantes.js') ?>"></script>
   <script src="js/colecoes.js?v=<?= (int) filemtime(__DIR__ . '/js/colecoes.js') ?>"></script>
@@ -69,5 +70,6 @@ $publicState = getPublicClientState($state);
   <script src="js/gestao_usuarios.js?v=<?= (int) filemtime(__DIR__ . '/js/gestao_usuarios.js') ?>"></script>
   <script src="js/perfil.js?v=<?= (int) filemtime(__DIR__ . '/js/perfil.js') ?>"></script>
   <script src="js/modais.js?v=<?= (int) filemtime(__DIR__ . '/js/modais.js') ?>"></script>
+  
 </body>
 </html>

@@ -173,67 +173,79 @@ $activeLoansCount = countActiveLoans($state);
       </details>
 
       <!-- PERFIL DO USUÁRIO -->
-      <details class="relative" data-popover-root>
-        <summary id="profileMenuBtn"
-          aria-haspopup="true"
-          aria-expanded="false"
-          aria-controls="profileDropdown"
-          aria-label="Abrir perfil e configurações"
-          class="list-none cursor-pointer flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-full bg-[#4a3723] text-white text-xs hover:bg-[#5c452d] transition shadow-sm">
+          
+            <!-- BOTÃO DE TEMA -->
+      <button
+        id="themeToggle"
+        type="button"
+        class="px-3 py-1.5 rounded-full bg-white dark:bg-stone-800 border border-[#dfd5c3] dark:border-stone-700 font-semibold hover:bg-[#f3eadc] dark:hover:bg-stone-700 transition flex items-center gap-1.5 text-xs"
+        aria-pressed="false"
+      >
+        <span id="themeIcon">🌙</span>
+        <span id="themeLabel" class="hidden sm:inline">Modo claro</span>
+      </button>
 
-          <span id="userAvatarLetter"
-            class="w-6 h-6 rounded-full bg-[#8c6b48] flex items-center justify-center font-bold text-[11px]">
-            <?= e($currentUser['avatar']) ?>
-          </span>
+     
+<!-- PERFIL DO USUÁRIO -->
+<details class="relative" data-popover-root>
 
-          <span class="text-left leading-tight">
-            <span class="block font-bold text-[11px]">Meu perfil</span>
-            <span id="userDisplayRole" class="block text-[9px] text-amber-200/90">
-              <?= e($currentUser['roleLabel']) ?>
-            </span>
-          </span>
+  <!-- BOTÃO QUE ABRE O MENU -->
+  <summary
+    id="profileMenuBtn"
+    aria-haspopup="true"
+    aria-expanded="false"
+    aria-controls="profileDropdown"
+    aria-label="Abrir perfil e configurações"
+    class="list-none cursor-pointer px-3 py-1.5 rounded-full bg-[#8F252A] text-white font-semibold text-xs whitespace-nowrap hover:opacity-90 transition"
+  >
+    👤 <?= e($currentUser['name']) ?> • <?= e($currentUser['course']) ?>
+  </summary>
 
-          <span class="text-[10px] ml-0.5">▾</span>
-        </summary>
+  <!-- MENU DO PERFIL -->
+  <div
+    id="profileDropdown"
+    class="header-popover absolute right-0 mt-2 w-72 bg-white dark:bg-stone-900 rounded-2xl shadow-2xl border border-stone-200 dark:border-stone-700 p-2.5 z-50 text-xs"
+  >
 
-        <div id="profileDropdown"
-          class="header-popover absolute right-0 mt-2 w-72 bg-white dark:bg-stone-900 rounded-2xl shadow-2xl border border-stone-200 dark:border-stone-700 p-2.5 z-50 text-xs">
+    <!-- DADOS DO USUÁRIO -->
+    <div class="profile-summary rounded-xl border p-3">
+      <p class="text-[10px] font-extrabold uppercase tracking-wider text-stone-500">
+        Perfil do aluno
+      </p>
 
-          <div class="profile-summary rounded-xl border p-3">
-            <p class="text-[10px] font-extrabold uppercase tracking-wider text-stone-500">
-              Perfil do aluno
-            </p>
+      <p id="userDisplayName" class="mt-1 text-sm font-bold text-stone-900 dark:text-stone-100">
+        <?= e($currentUser['name']) ?>
+      </p>
 
-            <p id="userDisplayName" class="mt-1 text-sm font-bold text-stone-900 dark:text-stone-100">
-              <?= e($currentUser['name']) ?>
-            </p>
+      <dl class="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[11px]">
+        <dt class="text-stone-500">RA / matrícula</dt>
+        <dd id="userDisplayRA" class="font-semibold text-stone-700 dark:text-stone-200">
+          <?= e($currentUser['ra']) ?>
+        </dd>
 
-            <dl class="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[11px]">
-              <dt class="text-stone-500">RA / matrícula</dt>
-              <dd id="userDisplayRA" class="font-semibold text-stone-700 dark:text-stone-200">
-                <?= e($currentUser['ra']) ?>
-              </dd>
+        <dt class="text-stone-500">Curso</dt>
+        <dd id="userDisplayCourse" class="font-semibold text-stone-700 dark:text-stone-200">
+          <?= e($currentUser['course']) ?>
+        </dd>
 
-              <dt class="text-stone-500">Curso</dt>
-              <dd id="userDisplayCourse" class="font-semibold text-stone-700 dark:text-stone-200">
-                <?= e($currentUser['course']) ?>
-              </dd>
+        <dt class="text-stone-500">E-mail</dt>
+        <dd id="userDisplayEmail" class="break-all font-semibold text-stone-700 dark:text-stone-200">
+          <?= e($currentUser['email']) ?>
+        </dd>
+      </dl>
+    </div>
 
-              <dt class="text-stone-500">E-mail</dt>
-              <dd id="userDisplayEmail" class="break-all font-semibold text-stone-700 dark:text-stone-200">
-                <?= e($currentUser['email']) ?>
-              </dd>
-            </dl>
-          </div>
+    <!-- CONFIGURAÇÕES E NAVEGAÇÃO -->
+    
 
-          <div class="mt-2 border-t border-stone-100 dark:border-stone-800 pt-2">
-            <p class="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-stone-400">
-              Configurações
-            </p>
+      <button type="button" id="logoutBtn"
+        class="w-full text-left px-2.5 py-2 rounded-xl hover:bg-red-50 dark:hover:bg-stone-800 font-semibold text-[#b21e23] dark:text-red-300">
+        🚪 Sair
+      </button>
 
-            <button type="button" id="themeToggle" aria-pressed="false"
-              class="w-full flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-amber-50 dark:hover:bg-stone-800">
-              <span class="font-semibold text-stone-700 dark:text-stone-200">Aparência</span>
+    </div>
+  
+</details>
 
               <span class="flex items-center gap-2 text-stone-500 dark:text-stone-300">
                 <span id="themeLabel">Modo claro</span>
@@ -271,6 +283,7 @@ $activeLoansCount = countActiveLoans($state);
 
     </div>
   </div>
+  
 
   <!-- ATALHOS DE DESCOBERTA -->
   <div class="quick-filters-row flex items-center gap-2 overflow-x-auto pt-2 mt-1 border-t border-[#ece3d3] dark:border-stone-800">
@@ -278,14 +291,14 @@ $activeLoansCount = countActiveLoans($state);
     <button type="button" id="filterRecommendedBtn"
       onclick="filterRecommended()"
       aria-pressed="false"
-      class="quick-filter-btn px-4 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 border border-[#e3d9c6] dark:border-stone-700 whitespace-nowrap transition">
+      class="quick-filter-btn px-4 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 border border-[#8F252A] dark:border-stone-900 whitespace-nowrap transition">
       ✦ Para meu curso
     </button>
 
     <button type="button" id="filterTopRatedBtn"
       onclick="filterTopRated()"
       aria-pressed="false"
-      class="quick-filter-btn px-4 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 border border-[#e3d9c6] dark:border-stone-700 whitespace-nowrap transition">
+      class="quick-filter-btn px-4 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 border border-[#8F252A] dark:border-stone-700 whitespace-nowrap transition">
       ★ Mais avaliados
     </button>
 

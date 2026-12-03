@@ -13,7 +13,7 @@ $activeLoansCount = countActiveLoans($state);
 <link rel="stylesheet" href="<?= e($cssBase) ?>sidebar.css">
 
 <!-- SIDEBAR ESQUERDA -->
-<aside class="sidebar-panel w-[150px] sm:w-[140px] shrink-0 bg-[#fbf8f2] dark:bg-[#1b1815] border-r border-[#e5dccb] dark:border-stone-800 flex flex-col items-center py-3.5 justify-between z-30">
+<aside class="sidebar-panel sticky top-0 h-screen self-start overflow-y-auto w-[150px] sm:w-[140px] shrink-0 bg-[#fbf8f2] dark:bg-[#1b1815] border-r border-[#e5dccb] dark:border-stone-800 flex flex-col items-center py-3.5 justify-between z-30">
 
   <div class="flex flex-col items-center gap-4 w-full">
 
@@ -97,9 +97,9 @@ $activeLoansCount = countActiveLoans($state);
       </button>
 
       <!-- Botão Usuários (somente Nível 3 Admin) -->
-      <button type="button" onclick="switchTab('usuarios')" id="side-usuarios" title="Gestão de usuários" class="<?= $currentRole !== 3 ? 'hidden ' : '' ?>side-nav-btn side-nav-gestao w-full py-2 rounded-xl flex flex-col items-center justify-center gap-1 transition">
+      <button type="button" onclick="switchTab('usuarios')" id="side-usuarios" title="<?= $currentRole === 3 ? 'Gestão de usuários' : 'Cadastro de alunos' ?>" class="<?= $currentRole < 2 ? 'hidden ' : '' ?>side-nav-btn side-nav-gestao w-full py-2 rounded-xl flex flex-col items-center justify-center gap-1 transition">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
-        <span class="text-[10px] leading-tight text-center">Usuários</span>
+        <span class="text-[10px] leading-tight text-center"><?= $currentRole === 3 ? 'Usuários' : 'Alunos' ?></span>
       </button>
 
       <!-- Botão Perfil (todos os níveis) -->

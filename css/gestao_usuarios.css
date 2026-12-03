@@ -12,12 +12,23 @@
   background-color: rgba(41, 37, 36, 0.45);
 }
 
-.usuarios-section summary {
+.usuarios-section .collapse-toggle {
   list-style: none;
 }
 
-.usuarios-section summary::-webkit-details-marker {
+.usuarios-section .collapse-toggle::-webkit-details-marker {
   display: none;
+}
+
+.usuarios-section .collapse-toggle::before {
+  content: '▸';
+  display: inline-block;
+  margin-right: 0.5rem;
+  transition: transform 0.15s ease;
+}
+
+.usuarios-section details[open] > .collapse-toggle::before {
+  transform: rotate(90deg);
 }
 
 .usuarios-section .pager-btn:disabled {
