@@ -158,7 +158,11 @@ $courses = $state['courses'] ?? [];
       </div>
     </div>
 
-    <div class="overflow-x-auto mt-10">
+  <!-- Relatório Ordenável -->
+  <div class="bg-[#fbf8f2] dark:bg-[#1b1815] p-5 rounded-2xl border border-[#e5dccb] dark:border-stone-800">
+    <h2 class="text-lg font-bold mb-1">Relatório Gerencial Ordenável</h2>
+    <p class="text-xs text-stone-500 dark:text-stone-400 mb-3">Clique nas colunas para ordenar os registros.</p>
+    <div class="overflow-x-auto">
       <table class="gestao-report-table w-full text-left text-xs">
         <thead class="bg-[#efe7d8] dark:bg-stone-800 font-bold uppercase cursor-pointer">
           <tr>

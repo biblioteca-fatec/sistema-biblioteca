@@ -247,9 +247,39 @@ $activeLoansCount = countActiveLoans($state);
   
 </details>
 
-      
-   
-      
+              <span class="flex items-center gap-2 text-stone-500 dark:text-stone-300">
+                <span id="themeLabel">Modo claro</span>
+                <span id="themeIcon" aria-hidden="true">🌙</span>
+              </span>
+            </button>
+
+            <button type="button" data-profile-tab="emprestimos"
+              class="w-full text-left px-2.5 py-2 rounded-xl hover:bg-amber-50 dark:hover:bg-stone-800 font-semibold">
+              Meus empréstimos e devoluções
+            </button>
+
+            <button type="button" data-profile-tab="colecoes"
+              class="w-full text-left px-2.5 py-2 rounded-xl hover:bg-amber-50 dark:hover:bg-stone-800 font-semibold">
+              Minhas coleções
+            </button>
+
+            <button type="button" data-profile-tab="suporte"
+              class="w-full text-left px-2.5 py-2 rounded-xl hover:bg-amber-50 dark:hover:bg-stone-800 font-semibold">
+              Ajuda e suporte
+            </button>
+
+            <button type="button" data-profile-tab="perfil"
+              class="w-full text-left px-2.5 py-2 rounded-xl hover:bg-amber-50 dark:hover:bg-stone-800 font-semibold">
+              Meu perfil e senha
+            </button>
+
+            <button type="button" id="logoutBtn"
+              class="w-full text-left px-2.5 py-2 rounded-xl hover:bg-red-50 dark:hover:bg-stone-800 font-semibold text-[#b21e23] dark:text-red-300">
+              Sair
+            </button>
+          </div>
+        </div>
+      </details>
 
     </div>
   </div>

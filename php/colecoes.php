@@ -11,7 +11,7 @@ $cssBase = getCssBase(__FILE__);
 <section id="tab-colecoes" class="colecoes-section hidden bg-[#fbf8f2] dark:bg-[#1b1815] p-5 rounded-2xl border border-[#e5dccb] dark:border-stone-800 space-y-4">
   <div class="flex flex-wrap items-center justify-between gap-3">
     <div>
-      <h2 class="text-lg font-bold">⭐ Minhas Coleções Pessoais</h2>
+      <h2 class="text-lg font-bold">Minhas Coleções Pessoais</h2>
       <p class="text-xs text-stone-500 dark:text-stone-400">Organize obras salvas para TCC, disciplinas e leitura futura.</p>
     </div>
     <form onsubmit="createCollection(event)" class="flex gap-2">

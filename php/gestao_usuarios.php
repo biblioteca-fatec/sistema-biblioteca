@@ -73,7 +73,7 @@ $ehAdmin = (int) ($state['currentRole'] ?? 1) === 3;
   </div>
 
   <div class="bg-[#fbf8f2] dark:bg-[#1b1815] p-5 rounded-2xl border border-[#e5dccb] dark:border-stone-800">
-    <h2 class="text-lg font-bold mb-3">📋 Usuários cadastrados</h2>
+    <h2 class="text-lg font-bold mb-3">Usuários cadastrados</h2>
 
     <!-- Filtros: o MySQL filtra, ordena e pagina (funciona bem com centenas de usuários) -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 text-xs mb-4">
