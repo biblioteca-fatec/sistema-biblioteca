@@ -14,10 +14,10 @@ $ehAdmin = (int) ($state['currentRole'] ?? 1) === 3;
 
   <div class="bg-[#fbf8f2] dark:bg-[#1b1815] p-5 rounded-2xl border-2 <?= $ehAdmin ? 'border-[#b21e23]/40' : 'border-amber-700/30' ?>">
     <?php if ($ehAdmin): ?>
-      <h2 class="text-lg font-bold text-[#b21e23]">👥 Gestão de Usuários</h2>
+      <h2 class="text-lg font-bold text-[#b21e23]">Gestão de Usuários</h2>
       <p class="text-xs text-stone-500 dark:text-stone-400 mt-1">Cadastre alunos, funcionários e administradores e remova alunos e funcionários. Alunos não se cadastram sozinhos: toda conta é criada aqui.</p>
     <?php else: ?>
-      <h2 class="text-lg font-bold text-amber-800 dark:text-amber-300">🎓 Cadastro de Alunos</h2>
+      <h2 class="text-lg font-bold text-amber-800 dark:text-amber-300">Cadastro de Alunos</h2>
       <p class="text-xs text-stone-500 dark:text-stone-400 mt-1">Cadastre e consulte os alunos da biblioteca. Funcionários e administradores são cadastrados pelo administrador.</p>
     <?php endif; ?>
 
@@ -73,7 +73,7 @@ $ehAdmin = (int) ($state['currentRole'] ?? 1) === 3;
   </div>
 
   <div class="bg-[#fbf8f2] dark:bg-[#1b1815] p-5 rounded-2xl border border-[#e5dccb] dark:border-stone-800">
-    <h2 class="text-lg font-bold mb-3">📋 Usuários cadastrados</h2>
+    <h2 class="text-lg font-bold mb-3">Usuários cadastrados</h2>
 
     <!-- Filtros: o MySQL filtra, ordena e pagina (funciona bem com centenas de usuários) -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 text-xs mb-4">
