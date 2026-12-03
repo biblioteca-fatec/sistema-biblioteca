@@ -36,6 +36,12 @@ function escapeHtml(texto) {
     .replace(/"/g, '&quot;');
 }
 
+// Texto do formato: PDF, FÍSICO ou FÍSICO + PDF (obra física que também tem link de PDF)
+function rotuloFormato(livro) {
+  if (livro.format === 'FÍSICO' && livro.pdfUrl) return 'FÍSICO + PDF';
+  return livro.format;
+}
+
 // Retorna o objeto do livro aberto no modal
 function getSelectedBook() {
   if (!selectedBookId) return null;

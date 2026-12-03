@@ -23,7 +23,11 @@ function filtrarLivros() {
     if (busca && !textoBusca.includes(busca)) continue;
     if (activeCategory !== 'TODOS' && livro.category !== activeCategory) continue;
     if (cursoFiltro !== 'TODOS' && livro.course !== cursoFiltro) continue;
-    if (formatoFiltro !== 'TODOS' && livro.format !== formatoFiltro) continue;
+    // Obra física com link de PDF aparece nos dois filtros (Digital e Físico)
+    const ehFisico = livro.format === 'FÍSICO';
+    const temPdf = livro.format === 'PDF' || Boolean(livro.pdfUrl);
+    if (formatoFiltro === 'PDF' && !temPdf) continue;
+    if (formatoFiltro === 'FÍSICO' && !ehFisico) continue;
     if (onlyRecommended && livro.course !== cursoUsuario) continue;
     if (onlyTopRated && Number(livro.rating) < 4.8) continue;
 
@@ -46,7 +50,8 @@ function criarCardLivroHtml(livro, largura, altura) {
   }
 
   // Caso não tenha capa, mostra o card colorido com título, autor e nota
-  const disponivel = Number(livro.stock) > 0;
+  // Obra digital está sempre disponível; a bolinha só depende do estoque nas obras físicas
+  const disponivel = livro.format !== 'FÍSICO' || Number(livro.stock) > 0;
   const corBolinha = disponivel ? 'bg-emerald-400' : 'bg-amber-300';
 
   return `
@@ -63,7 +68,7 @@ function criarCardLivroHtml(livro, largura, altura) {
       </div>
       <div class="relative z-10 flex items-center justify-between pt-2 border-t border-white/15 text-[10px] font-bold">
         <span class="text-amber-300">★ ${Number(livro.rating).toFixed(1)}</span>
-        <span class="opacity-90">${escapeHtml(livro.format)}</span>
+        <span class="opacity-90">${escapeHtml(rotuloFormato(livro))}</span>
       </div>
     </a>`;
 }

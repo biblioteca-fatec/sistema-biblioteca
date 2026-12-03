@@ -12,10 +12,14 @@ async function saveBookForm(event) {
   formData.append('author', document.getElementById('formBookAuthor').value.trim());
   formData.append('category', document.getElementById('formBookCategory').value);
   formData.append('course', document.getElementById('formBookCourse').value);
+  const ehFisico = document.getElementById('formBookFormat').value === 'FÍSICO';
+  const temPdf = !ehFisico || document.getElementById('formBookHasPdf').checked;
   formData.append('format', document.getElementById('formBookFormat').value);
-  formData.append('stock', document.getElementById('formBookStock').value || '0');
+  // Obra só digital não tem exemplares físicos
+  formData.append('stock', ehFisico ? (document.getElementById('formBookStock').value || '0') : '0');
   formData.append('synopsis', document.getElementById('formBookSynopsis').value.trim());
-  formData.append('pdfUrl', document.getElementById('formBookPdfUrl').value.trim());
+  // Obra física sem PDF não envia link (limpa o que existia antes)
+  formData.append('pdfUrl', temPdf ? document.getElementById('formBookPdfUrl').value.trim() : '');
 
   const arquivo = document.getElementById('formBookCover').files[0];
   if (arquivo) {
@@ -48,6 +52,8 @@ function editBookItem(id) {
   document.getElementById('formBookStock').value = livro.stock;
   document.getElementById('formBookSynopsis').value = livro.synopsis || '';
   document.getElementById('formBookPdfUrl').value = livro.pdfUrl || '';
+  document.getElementById('formBookHasPdf').checked = Boolean(livro.pdfUrl);
+  atualizarCamposFormato();
   document.getElementById('formEditIndicator').classList.remove('hidden');
 
   document.getElementById('bookFormDetails').open = true;
@@ -100,7 +106,9 @@ function clearBookForm() {
   document.getElementById('formBookCover').value = '';
   document.getElementById('formBookSynopsis').value = '';
   document.getElementById('formBookPdfUrl').value = '';
+  document.getElementById('formBookHasPdf').checked = false;
   document.getElementById('formEditIndicator').classList.add('hidden');
+  atualizarCamposFormato();
 }
 
 // ---------- Filtros do Acervo (feitos no navegador sobre appState.books) ----------
@@ -118,6 +126,12 @@ const FILTRO_PADRAO_ACERVO = {
 
 let acervoFiltro = { ...FILTRO_PADRAO_ACERVO };
 
+// Estoque e empréstimos só existem para obras físicas (obra só PDF fica sempre no fim da ordenação)
+function valorOrdemAcervo(livro) {
+  if ((acervoFiltro.sort === 'stock' || acervoFiltro.sort === 'loans') && livro.format !== 'FÍSICO') return -1;
+  return livro[acervoFiltro.sort];
+}
+
 // Aplica busca e filtros e devolve a lista já ordenada
 function livrosFiltradosAcervo() {
   const busca = acervoFiltro.search.toLowerCase();
@@ -126,15 +140,19 @@ function livrosFiltradosAcervo() {
     if (busca && !`${b.title} ${b.author}`.toLowerCase().includes(busca)) return false;
     if (acervoFiltro.category !== 'TODOS' && b.category !== acervoFiltro.category) return false;
     if (acervoFiltro.course !== 'TODOS' && b.course !== acervoFiltro.course) return false;
-    if (acervoFiltro.format !== 'TODOS' && b.format !== acervoFiltro.format) return false;
-    if (acervoFiltro.stock === 'COM' && Number(b.stock) <= 0) return false;
-    if (acervoFiltro.stock === 'SEM' && Number(b.stock) > 0) return false;
+    const ehFisico = b.format === 'FÍSICO';
+    const temPdf = b.format === 'PDF' || Boolean(b.pdfUrl);
+    if (acervoFiltro.format === 'PDF' && !temPdf) return false;
+    if (acervoFiltro.format === 'FÍSICO' && !ehFisico) return false;
+    // Estoque só existe para obras físicas
+    if (acervoFiltro.stock === 'COM' && (!ehFisico || Number(b.stock) <= 0)) return false;
+    if (acervoFiltro.stock === 'SEM' && (!ehFisico || Number(b.stock) > 0)) return false;
     return true;
   });
 
   lista.sort((a, b) => {
-    const v1 = a[acervoFiltro.sort];
-    const v2 = b[acervoFiltro.sort];
+    const v1 = valorOrdemAcervo(a);
+    const v2 = valorOrdemAcervo(b);
     let cmp = typeof v1 === 'string'
       ? v1.localeCompare(v2, 'pt-BR')
       : Number(v1) - Number(v2);
@@ -233,10 +251,10 @@ function renderReportTable() {
         <td class="p-2.5 font-bold">${escapeHtml(b.title)}</td>
         <td class="p-2.5">${escapeHtml(b.category)}</td>
         <td class="p-2.5">${escapeHtml(b.course)}</td>
-        <td class="p-2.5">${escapeHtml(b.format)}</td>
-        <td class="p-2.5 font-mono">${Number(b.loans)}</td>
+        <td class="p-2.5">${escapeHtml(rotuloFormato(b))}</td>
+        <td class="p-2.5 font-mono">${b.format === 'FÍSICO' ? Number(b.loans) : '—'}</td>
         <td class="p-2.5">★ ${Number(b.rating).toFixed(1)}</td>
-        <td class="p-2.5">${Number(b.stock)}</td>
+        <td class="p-2.5">${b.format === 'FÍSICO' ? Number(b.stock) : '—'}</td>
         <td class="p-2.5 flex flex-wrap gap-1.5">
           <button type="button" onclick="editBookItem(${b.id})" class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold hover:bg-amber-200">Editar</button>
           ${btnRemoverCapa}
@@ -255,3 +273,18 @@ function renderReportTable() {
   document.getElementById('acervoPrevBtn').disabled = acervoFiltro.page <= 1;
   document.getElementById('acervoNextBtn').disabled = acervoFiltro.page >= paginas;
 }
+
+// ---------- Campos do formulário conforme o formato da obra ----------
+// PDF: só o link. Físico: quantidade + "tem PDF?"; o link só libera se marcar que tem PDF.
+function atualizarCamposFormato() {
+  const ehFisico = document.getElementById('formBookFormat').value === 'FÍSICO';
+  const temPdf = document.getElementById('formBookHasPdf').checked;
+
+  document.getElementById('formBookStockBox').classList.toggle('hidden', !ehFisico);
+  document.getElementById('formBookHasPdfBox').classList.toggle('hidden', !ehFisico);
+  document.getElementById('formBookPdfBox').classList.toggle('hidden', ehFisico && !temPdf);
+  // Marcou que a obra física tem PDF: o link passa a ser obrigatório
+  document.getElementById('formBookPdfUrl').required = ehFisico && temPdf;
+}
+
+document.addEventListener('DOMContentLoaded', atualizarCamposFormato);

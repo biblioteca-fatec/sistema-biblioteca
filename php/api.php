@@ -198,6 +198,13 @@ switch ($acao) {
         if ($titulo === '' || $autor === '') {
             responderJson(false, 'Título e autor são obrigatórios.', [], 400);
         }
+        if (!in_array($formato, ['PDF', 'FÍSICO'], true)) {
+            responderJson(false, 'Formato inválido. Use PDF ou FÍSICO.', [], 400);
+        }
+        // Obra só digital não tem exemplares físicos
+        if ($formato === 'PDF') {
+            $estoque = 0;
+        }
 
         // Upload opcional de imagem de capa
         $novaCapa = null;
