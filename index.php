@@ -68,5 +68,6 @@ $publicState = getPublicClientState($state);
   <script src="js/gestao_usuarios.js?v=<?= (int) filemtime(__DIR__ . '/js/gestao_usuarios.js') ?>"></script>
   <script src="js/perfil.js?v=<?= (int) filemtime(__DIR__ . '/js/perfil.js') ?>"></script>
   <script src="js/modais.js?v=<?= (int) filemtime(__DIR__ . '/js/modais.js') ?>"></script>
+  
 </body>
 </html>

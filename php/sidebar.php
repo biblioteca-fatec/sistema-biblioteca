@@ -13,7 +13,7 @@ $activeLoansCount = countActiveLoans($state);
 <link rel="stylesheet" href="<?= e($cssBase) ?>sidebar.css">
 
 <!-- SIDEBAR ESQUERDA -->
-<aside class="sidebar-panel w-[150px] sm:w-[140px] shrink-0 bg-[#fbf8f2] dark:bg-[#1b1815] border-r border-[#e5dccb] dark:border-stone-800 flex flex-col items-center py-3.5 justify-between z-30">
+<aside class="sidebar-panel sticky top-0 h-screen self-start overflow-y-auto w-[150px] sm:w-[140px] shrink-0 bg-[#fbf8f2] dark:bg-[#1b1815] border-r border-[#e5dccb] dark:border-stone-800 flex flex-col items-center py-3.5 justify-between z-30">
 
   <div class="flex flex-col items-center gap-4 w-full">
 
